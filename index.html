@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial Accounting Dashboard</title>
+<style>
+:root{
+  --ink:#0f172a;--muted:#475569;--brand:#4338ca;--brand2:#6d28d9;--good:#047857;--bad:#b91c1c;--warn:#92400e;
+  --glass:rgba(255,255,255,.58);--glass-solid:rgba(255,255,255,.88);--edge:rgba(255,255,255,.75);--line:rgba(15,23,42,.14);
+  --shadow:0 1px 0 rgba(255,255,255,.85) inset,0 12px 32px rgba(40,50,110,.14),0 2px 6px rgba(40,50,110,.08);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);font-size:15px;line-height:1.45;
+  background:#e8edfb;background:linear-gradient(135deg,#dbeafe 0%,#e9e5ff 45%,#fde4f1 100%) fixed;min-height:100vh}
+h1,h2,h3,h4{margin:0}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--ink)}
+.glass{background:var(--glass-solid);border:1px solid var(--edge);border-radius:18px;box-shadow:var(--shadow)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+  .modal.glass,.drawer.glass,.ai-panel.glass{background:rgba(255,255,255,.82)}
+}
+.wrap{max-width:1320px;margin:0 auto;padding:16px}
+.print-head{display:none}
+
+/* top bar */
+.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700}
+.brand h1{font-size:20px}
+.brand small{color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--line);background:rgba(255,255,255,.9);color:var(--ink);padding:8px 14px;border-radius:10px;font-weight:600;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(40,50,110,.15)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(67,56,202,.45);outline-offset:1px}
+.btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.btn.danger{background:#fee2e2;color:var(--bad);border-color:#fecaca}
+.btn.mic{background:#fff1f2;color:#9f1239;border-color:#fecdd3}
+.btn.sm{padding:4px 10px;font-size:13px;border-radius:8px}
+
+/* profile */
+.profile{margin-top:14px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center}
+.profile .co{font-size:19px;font-weight:700}
+.chip{display:inline-block;background:rgba(67,56,202,.12);color:var(--brand);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700}
+.pf{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}
+.pf b{color:var(--ink);font-size:14px}
+.profile .grow{flex:1}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:14px}
+.kpi{padding:16px 18px}
+.kpi .l{font-size:13px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:23px;font-weight:800;margin-top:4px;word-break:break-word}
+.kpi .s{font-size:12px;color:var(--muted)}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}
+.tab{border:1px solid var(--line);background:rgba(255,255,255,.7);padding:9px 16px;border-radius:999px;font-weight:700;color:var(--muted)}
+.tab[aria-selected="true"]{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.pane{display:none;padding:16px}
+.pane.active{display:block}
+.pane-h{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.pane-h h2{font-size:18px}
+.pane-h input[type=search],.pane-h select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:200px}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border-radius:12px}
+table{border-collapse:collapse;width:100%;background:rgba(255,255,255,.75)}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
+th{background:rgba(67,56,202,.1);font-size:13px;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.first td{border-top:2px solid rgba(67,56,202,.25)}
+.cr-line{padding-left:22px}
+.rule{font-size:12px;color:var(--muted);max-width:260px}
+.gstc{font-size:12.5px;min-width:130px}
+.narr small{color:var(--muted)}
+.tot td{font-weight:800;background:rgba(67,56,202,.08);border-top:2px solid var(--ink)}
+.head td{font-weight:800;background:rgba(15,23,42,.05)}
+.sub td{color:var(--muted)}
+.badge{display:inline-block;padding:5px 12px;border-radius:999px;font-weight:800;font-size:13px}
+.badge.ok{background:#d1fae5;color:#065f46}.badge.bad{background:#fee2e2;color:#991b1b}
+
+/* ledger */
+.ledgers{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:14px}
+.tacc{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.7);break-inside:avoid}
+.tacc h3{padding:8px 12px;background:linear-gradient(135deg,rgba(67,56,202,.16),rgba(109,40,217,.12));font-size:15px}
+.tacc table{font-size:13px}
+.tacc th,.tacc td{padding:5px 7px;font-size:12.5px}
+.tacc td.mid{border-left:2px solid var(--ink)}
+.tacc td.l{border-right:2px solid var(--ink)}
+.tacc small{color:var(--muted)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
+.summary .kpi{background:rgba(255,255,255,.6);border-radius:14px;border:1px solid var(--line)}
+.stmt-h{margin:16px 0 8px;font-size:16px}
+.stock-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.stock-row input{padding:8px 10px;border:1px solid var(--line);border-radius:10px;width:170px}
+.note{font-size:12.5px;color:var(--muted)}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-start;justify-content:center;padding:18px;z-index:100;overflow:auto}
+.overlay.open{display:flex}
+#dlg{z-index:200;align-items:center}
+.modal{width:100%;max-width:560px;margin:auto;max-height:94vh;overflow:auto}
+.modal.wide{max-width:900px}
+.modal-h{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(255,255,255,.92);z-index:2;border-radius:18px 18px 0 0}
+.modal-h h2{font-size:18px}
+.x{border:none;background:transparent;font-size:20px;color:var(--muted);padding:4px 8px;border-radius:8px}
+.modal-b{padding:16px 18px}
+.modal-f{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.fld label{font-weight:700;font-size:13px}
+.fld input,.fld select,.fld textarea,.lines input,.lines select,.nl-row input{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+.fld input.bad,.lines input.bad,.lines select.bad,.fld select.bad{border-color:var(--bad);background:#fff5f5}
+.ferr{color:var(--bad);font-size:12.5px;font-weight:600;min-height:0}
+.nl-box{background:rgba(67,56,202,.07);border:1px solid rgba(67,56,202,.2);border-radius:14px;padding:12px;margin-bottom:14px}
+.nl-box>label{font-weight:700;font-size:13px;display:block;margin-bottom:6px}
+.nl-row{display:flex;flex-wrap:wrap;gap:8px}
+.nl-row input{flex:1;min-width:220px}
+.row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.row small{color:var(--muted)}
+.voice-live{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:12px;background:#fee2e2;color:#991b1b}
+.pulse{width:14px;height:14px;border-radius:50%;background:#dc2626;animation:pulse 1.1s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.7)}70%{box-shadow:0 0 0 14px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
+.tip{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fef9c3;color:#713f12;font-size:13px}
+.tip.good{background:#d1fae5;color:#065f46}
+.switch{position:relative;display:inline-block;width:44px;height:24px}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#94a3b8;border-radius:24px;transition:.2s;cursor:pointer}
+.slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+.slider{background:var(--good)}
+.switch input:checked+.slider:before{transform:translateX(20px)}
+.switch input:focus-visible+.slider{outline:3px solid rgba(67,56,202,.45)}
+table.lines{background:transparent;margin-bottom:6px}
+table.lines td,table.lines th{border:none;padding:4px 6px}
+.gstbox,.rulebox{border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:8px;background:rgba(255,255,255,.7);border:1px dashed rgba(67,56,202,.35)}
+.warnbox{background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13.5px}
+.warnbox.flash{animation:flash .6s 2}
+@keyframes flash{50%{background:#fde68a}}
+.errbox{background:#fee2e2;border:1px solid #fecaca;color:#7f1d1d;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13.5px}
+.errbox ul,.warnbox ul{margin:4px 0 0 18px;padding:0}
+
+/* drawer */
+.drawer-ov{justify-content:flex-end;padding:0}
+.drawer{width:min(480px,100%);height:100%;overflow:auto;border-radius:0;padding:18px 20px}
+.drawer h3{margin:16px 0 6px}
+.drawer .card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(255,255,255,.7)}
+
+/* AI */
+.ai-fab{position:fixed;right:18px;bottom:18px;z-index:90;border:none;border-radius:999px;padding:13px 18px;color:#fff;font-weight:800;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 10px 26px rgba(67,56,202,.45)}
+.ai-panel{position:fixed;right:18px;bottom:76px;width:min(400px,calc(100vw - 36px));height:min(560px,calc(100vh - 110px));z-index:91;display:none;flex-direction:column;overflow:hidden}
+.ai-panel.open{display:flex}
+.ai-h{padding:12px 14px;font-weight:800;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.ai-log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:92%;padding:9px 12px;border-radius:14px;font-size:13.5px}
+.msg.bot{background:rgba(255,255,255,.9);border:1px solid var(--line);align-self:flex-start}
+.msg.me{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;align-self:flex-end}
+.msg ul{margin:4px 0 0 18px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
+.chips button{border:1px solid rgba(67,56,202,.35);background:rgba(67,56,202,.08);color:var(--brand);padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
+.ai-form{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+.ai-form input{flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+
+/* toast */
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:14px;max-width:90vw}
+.toast.ok{background:#065f46}.toast.warn{background:#92400e}.toast.err{background:#991b1b}
+
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.ledgers{grid-template-columns:1fr}}
+@media (max-width:620px){.kpis{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}.wrap{padding:10px}}
+
+/* print */
+@media print{
+  @page{margin:14mm}
+  html,body{background:#fff!important;color:#000!important;font-size:11pt}
+  *{box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important}
+  .topbar,.kpis,.tabs,.ai-fab,.ai-panel,.overlay,.toasts,.profile,.pane-h input,.pane-h select,.pane-h button,.stock-row button,.no-print,.act-col{display:none!important}
+  .glass{background:#fff!important;border:none!important;border-radius:0!important}
+  .wrap{max-width:none;padding:0}
+  .pane{display:none!important;padding:0}
+  .pane.active{display:block!important}
+  .print-head{display:block;text-align:center;border-bottom:2px solid #000;margin-bottom:10px;padding-bottom:6px}
+  .print-head h1{font-size:18pt}.print-head div{font-size:10.5pt}
+  table{background:#fff!important}
+  th,td{border:1px solid #000!important;color:#000!important;background:#fff!important}
+  th{font-weight:800}
+  .tot td{background:#eee!important}
+  .badge{border:1px solid #000;background:#fff!important;color:#000!important}
+  .tacc{border:1px solid #000;break-inside:avoid;page-break-inside:avoid}
+  .tacc h3{background:#eee!important;color:#000}
+  .ledgers{display:block}
+  .tacc{margin-bottom:10px}
+  .pos,.neg{color:#000!important}
+  .summary{display:none}
+}
+</style>
+</head>
+<body>
+<noscript><div style="padding:20px;background:#fee2e2">This dashboard needs JavaScript enabled in your browser.</div></noscript>
+<div class="wrap">
+
+  <!-- print heading (only visible in print) -->
+  <div class="print-head">
+    <h1 id="phName"></h1>
+    <div id="phMeta"></div>
+    <div><strong id="phTitle"></strong></div>
+  </div>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="logo">₹</div>
+      <div><h1>Financial Accounting Dashboard</h1><small>Double-entry books · works 100% offline</small></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="btnNew">＋ Record Transaction</button>
+      <button class="btn mic" id="btnSpeakTop">🎤 Speak Transaction</button>
+      <button class="btn" id="btnGuide">📘 Accounting Rules Guide</button>
+      <button class="btn" id="btnPrint">🖨 Print Report</button>
+      <button class="btn" id="btnCSV">⬇ Export CSV</button>
+      <button class="btn danger" id="btnReset">↺ Reset to 30 Demo Entries</button>
+    </div>
+  </header>
+
+  <section class="profile glass" aria-label="Company Profile and Setup">
+    <div>
+      <div class="co" id="coName"></div>
+      <span class="chip" id="coType"></span>
+    </div>
+    <div class="pf">Financial Period<b id="coFY"></b></div>
+    <div class="pf">GSTIN<b id="coGSTIN"></b></div>
+    <div class="pf">Currency<b id="coCur"></b></div>
+    <div class="pf">Default GST<b id="coGST"></b></div>
+    <div class="grow"></div>
+    <button class="btn" id="btnSetup">✎ Edit Company Setup</button>
+  </section>
+
+  <section class="kpis" aria-label="Key figures">
+    <div class="kpi glass"><div class="l">Cash &amp; Bank Balance</div><div class="v" id="kCash"></div><div class="s">Cash in hand + Bank</div></div>
+    <div class="kpi glass"><div class="l">Total Sales</div><div class="v" id="kSales"></div><div class="s">Net of sales returns</div></div>
+    <div class="kpi glass"><div class="l">Total Expenses</div><div class="v" id="kExp"></div><div class="s">Cost of goods + running costs</div></div>
+    <div class="kpi glass"><div class="l" id="kNPL">Net Profit</div><div class="v" id="kNP"></div><div class="s">After all expenses</div></div>
+    <div class="kpi glass"><div class="l">Total Assets</div><div class="v" id="kAssets"></div><div class="s">From Balance Sheet</div></div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Reports">
+    <button class="tab" role="tab" data-tab="journal" aria-selected="true">📒 Journal Book</button>
+    <button class="tab" role="tab" data-tab="ledger" aria-selected="false">📚 General Ledger</button>
+    <button class="tab" role="tab" data-tab="tb" aria-selected="false">⚖ Trial Balance</button>
+    <button class="tab" role="tab" data-tab="pl" aria-selected="false">📈 Trading &amp; P&amp;L</button>
+    <button class="tab" role="tab" data-tab="bs" aria-selected="false">🏦 Balance Sheet</button>
+  </nav>
+
+  <main>
+    <section class="pane glass active" id="pane-journal" role="tabpanel">
+      <div class="pane-h"><h2>Journal Book</h2>
+        <input type="search" id="jSearch" placeholder="Search entries…" aria-label="Search journal entries"></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Date</th><th>Entry ID</th><th>Particulars (Dr / Cr)</th><th>Clear Narration</th><th>GST Breakdown</th><th>Applied Accounting Rule</th><th class="num">Debit (₹)</th><th class="num">Credit (₹)</th><th class="act-col">Actions</th></tr></thead>
+        <tbody id="jBody"></tbody>
+        <tfoot id="jFoot"></tfoot>
+      </table></div>
+    </section>
+
+    <section class="pane glass" id="pane-ledger" role="tabpanel">
+      <div class="pane-h"><h2>General Ledger (T-Accounts)</h2>
+        <select id="ledSel" aria-label="Choose ledger account"></select></div>
+      <div class="ledgers" id="ledgerWrap"></div>
+    </section>
+
+    <section class="pane glass" id="pane-tb" role="tabpanel">
+      <div class="pane-h"><h2>Trial Balance</h2><span id="tbBadge"></span></div>
+      <div class="tbl-wrap" id="tbWrap"></div>
+    </section>
+
+    <section class="pane glass" id="pane-pl" role="tabpanel">
+      <div class="pane-h"><h2>Trading and Profit &amp; Loss Account</h2></div>
+      <div class="summary" id="plSummary"></div>
+      <div class="stock-row no-print">
+        <label for="csInput"><b>Closing Stock (at cost, ₹):</b></label>
+        <input id="csInput" inputmode="decimal" aria-describedby="csNote">
+        <button class="btn sm primary" id="csSave">Update Closing Stock</button>
+        <span class="note" id="csNote">Closing stock is a year-end adjustment (stock count). It is not a journal entry.</span>
+      </div>
+      <h3 class="stmt-h" id="trTitle"></h3>
+      <div class="tbl-wrap" id="trWrap"></div>
+      <h3 class="stmt-h" id="plTitle"></h3>
+      <div class="tbl-wrap" id="plWrap"></div>
+      <p class="note">Capital assets (Machinery, Furniture, Computers) are never charged to the Profit &amp; Loss Account at purchase — they appear on the Balance Sheet. (Depreciation is not part of this demo.)</p>
+    </section>
+
+    <section class="pane glass" id="pane-bs" role="tabpanel">
+      <div class="pane-h"><h2 id="bsTitle">Balance Sheet</h2><span id="bsBadge"></span></div>
+      <div class="tbl-wrap" id="bsWrap"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Transaction modal -->
+<div class="overlay" id="txnModal" role="dialog" aria-modal="true" aria-labelledby="txnTitle">
+  <div class="modal glass wide">
+    <div class="modal-h"><h2 id="txnTitle">Record Transaction</h2><button class="x" data-close="txnModal" aria-label="Close">✕</button></div>
+    <div class="modal-b">
+      <div class="nl-box">
+        <label for="nlInput">✨ Quick-fill: type or speak your transaction in plain English</label>
+        <div class="nl-row">
+          <input id="nlInput" type="text" autocomplete="off" placeholder="e.g. Purchased machinery for Rs 30,00,000 via Bank on 1st April 2025">
+          <button class="btn primary" id="nlBtn" type="button">Auto-Fill Entry</button>
+          <button class="btn mic" id="micBtn" type="button">🎤 Speak Transaction</button>
+        </div>
+        <div class="voice-live" id="voiceLive" hidden role="status"><span class="pulse"></span><strong>Listening... Speak your transaction</strong><button class="btn sm danger" id="voiceStop" type="button">Stop</button></div>
+        <div class="tip" id="voiceTip" hidden></div>
+        <div class="tip" id="nlMsg" hidden></div>
+        <div class="row">
+          <label class="switch"><input type="checkbox" id="autoSave" aria-label="Auto-Save Voice Entry"><span class="slider"></span></label>
+          <b>Auto-Save Voice Entry</b>
+          <small>ON: a clean spoken entry is saved automatically. OFF: the form is filled for you to review.</small>
+        </div>
+      </div>
+
+      <div class="grid3">
+        <div class="fld"><label for="fId">Entry / Adjustment ID</label><input id="fId" autocomplete="off"><div class="ferr" id="err_id"></div></div>
+        <div class="fld"><label for="fDate">Date</label><input id="fDate" type="date"><div class="ferr" id="err_date"></div></div>
+        <div class="fld"><label for="fPreset">Quick Category (layman presets)</label><select id="fPreset"></select></div>
+      </div>
+      <div class="fld"><label for="fDesc">Transaction Description</label><input id="fDesc" autocomplete="off" placeholder="e.g. Purchase of machinery"><div class="ferr" id="err_desc"></div></div>
+      <div class="fld"><label for="fNarr">Clear Narration</label><textarea id="fNarr" rows="2" placeholder="Being ... (explain the transaction in one line)"></textarea></div>
+
+      <table class="lines" aria-label="Debit and credit lines">
+        <thead><tr><th>Line</th><th>Account</th><th>Debit (₹)</th><th>Credit (₹)</th></tr></thead>
+        <tbody>
+          <tr><td><b>Dr</b></td><td><select id="l1acc" aria-label="Debit account"></select></td><td><input id="l1dr" inputmode="decimal" placeholder="0.00" aria-label="Debit amount line 1"></td><td><input id="l1cr" inputmode="decimal" placeholder="—" aria-label="Credit amount line 1"></td></tr>
+          <tr><td><b>Cr</b></td><td><select id="l2acc" aria-label="Credit account"></select></td><td><input id="l2dr" inputmode="decimal" placeholder="—" aria-label="Debit amount line 2"></td><td><input id="l2cr" inputmode="decimal" placeholder="0.00" aria-label="Credit amount line 2"></td></tr>
+        </tbody>
+      </table>
+      <div class="ferr" id="err_l1acc"></div><div class="ferr" id="err_l2acc"></div><div class="ferr" id="err_amt"></div>
+
+      <div class="grid2" style="margin-top:8px">
+        <div class="fld"><label for="fGstMode">GST Breakdown (if applicable)</label>
+          <select id="fGstMode"><option value="none">No GST</option><option value="excl">GST Exclusive (+GST)</option><option value="incl">GST Inclusive</option></select></div>
+        <div class="fld"><label for="fGstRate">GST Rate</label>
+          <select id="fGstRate"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></div>
+      </div>
+      <div class="gstbox" id="gstPreview"></div>
+      <div class="rulebox" id="rulePreview"></div>
+      <div id="valBox"></div>
+    </div>
+    <div class="modal-f">
+      <button class="btn" data-close="txnModal" type="button">Cancel</button>
+      <button class="btn primary" id="btnSave" type="button">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- Company setup modal -->
+<div class="overlay" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="modal glass">
+    <div class="modal-h"><h2 id="setupTitle">Company Profile &amp; Setup</h2><button class="x" data-close="setupModal" aria-label="Close">✕</button></div>
+    <div class="modal-b">
+      <div class="fld"><label for="sName">Business Name</label><input id="sName"><div class="ferr" id="serr_name"></div></div>
+      <div class="fld"><label for="sType">Business Type</label>
+        <select id="sType"><option>Sole Proprietorship</option><option>Retailer / Trading</option><option>Philanthropy / Non-Profit</option><option>Service Provider</option><option>Manufacturing</option></select></div>
+      <div class="fld"><label for="sPeriod">Financial Period</label><input id="sPeriod"><div class="note">Keep the format "FY 2025-26 (01-Apr-2025 to 31-Mar-2026)" so dates can be understood.</div></div>
+      <div class="fld"><label for="sGstin">GSTIN</label><input id="sGstin" maxlength="15" style="text-transform:uppercase"><div class="ferr" id="serr_gstin"></div></div>
+      <div class="grid2">
+        <div class="fld"><label for="sCur">Currency</label><select id="sCur"><option value="INR">INR (₹)</option></select><div class="note">Indian format ₹30,00,000.00 is used everywhere.</div></div>
+        <div class="fld"><label for="sGst">Default GST Rate (%)</label><select id="sGst"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></div>
+      </div>
+    </div>
+    <div class="modal-f"><button class="btn" data-close="setupModal">Cancel</button><button class="btn primary" id="sSave">Save Setup</button></div>
+  </div>
+</div>
+
+<!-- Guide drawer -->
+<div class="overlay drawer-ov" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <aside class="drawer glass">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="guideTitle">📘 Accounting Rules Guide</h2><button class="x" data-close="guideModal" aria-label="Close">✕</button></div>
+    <h3>1. Traditional Golden Rules</h3>
+    <div class="card"><b>Real Account</b> (Assets / Property — Cash, Machinery, Furniture)<br><i>Debit what comes in, Credit what goes out.</i></div>
+    <div class="card"><b>Personal Account</b> (Individuals / Firms / Bank — Debtors, Creditors, Capital, Bank)<br><i>Debit the receiver, Credit the giver.</i></div>
+    <div class="card"><b>Nominal Account</b> (Expenses, Losses, Incomes, Gains)<br><i>Debit all expenses and losses, Credit all incomes and gains.</i></div>
+    <h3>2. Modern Accounting Rules</h3>
+    <div class="card"><b>Assets &amp; Expenses</b><br>Increase with <b>Debit (+)</b> and decrease with <b>Credit (−)</b>.</div>
+    <div class="card"><b>Liabilities, Capital &amp; Revenue</b><br>Increase with <b>Credit (+)</b> and decrease with <b>Debit (−)</b>.</div>
+    <h3>3. Worked examples</h3>
+    <div class="card"><b>Bought machinery ₹30,00,000 via bank</b><br>Dr Machinery (Real – comes in) · Cr Bank (Personal – giver)</div>
+    <div class="card"><b>Paid rent ₹40,000 by bank</b><br>Dr Rent Paid (Nominal – expense) · Cr Bank (Personal – giver)</div>
+    <div class="card"><b>Sold goods ₹50,000 for cash + 18% GST</b><br>Dr Cash ₹59,000 · Cr Sales ₹50,000 · Cr Output GST ₹9,000</div>
+    <div class="card"><b>Bought goods ₹1,00,000 on credit + 18% GST</b><br>Dr Purchases ₹1,00,000 · Dr Input GST ₹18,000 · Cr Creditors ₹1,18,000</div>
+    <h3>4. GST in one line</h3>
+    <div class="card">Input GST = tax you paid on buying (an asset you can claim). Output GST = tax you collected on selling (a liability you owe). Each is split equally into CGST + SGST.</div>
+  </aside>
+</div>
+
+<!-- Alert / confirm dialog -->
+<div class="overlay" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="modal glass">
+    <div class="modal-h"><h2 id="dlgTitle"></h2><button class="x" id="dlgX" aria-label="Close">✕</button></div>
+    <div class="modal-b" id="dlgBody"></div>
+    <div class="modal-f" id="dlgFoot"></div>
+  </div>
+</div>
+
+<!-- AI -->
+<button class="ai-fab" id="aiFab" aria-expanded="false" aria-controls="aiPanel">🤖 AI Accounting Assistant</button>
+<section class="ai-panel glass" id="aiPanel" aria-label="AI Accounting Assistant">
+  <div class="ai-h"><span>🤖 AI Accounting Assistant</span><button class="x" id="aiClose" aria-label="Close assistant">✕</button></div>
+  <div class="ai-log" id="aiLog" aria-live="polite"></div>
+  <div class="chips" id="aiChips"></div>
+  <form class="ai-form" id="aiForm"><input id="aiInput" placeholder="Ask anything about your books…" aria-label="Ask a question" autocomplete="off"><button class="btn primary" type="submit">Ask</button></form>
+</section>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   CHART OF ACCOUNTS
+   c = traditional class, g = group
+   ca current asset, fa fixed asset, li liability, cap capital, drw drawings,
+   sal sales, sret sales returns, pur purchases, pret purchase returns,
+   car carriage inwards, iex indirect expense, iin indirect income
+===================================================================== */
+var ACCOUNTS=[
+ {n:'Cash',c:'Real',g:'ca'},{n:'Bank',c:'Personal',g:'ca'},{n:'Debtors',c:'Personal',g:'ca'},{n:'Input GST',c:'Personal',g:'ca'},
+ {n:'Machinery',c:'Real',g:'fa'},{n:'Furniture',c:'Real',g:'fa'},{n:'Computer Equipment',c:'Real',g:'fa'},
+ {n:'Creditors',c:'Personal',g:'li'},{n:'Bank Loan',c:'Personal',g:'li'},{n:'Output GST',c:'Personal',g:'li'},
+ {n:'Capital',c:'Personal',g:'cap'},{n:'Drawings',c:'Personal',g:'drw'},
+ {n:'Sales',c:'Nominal',g:'sal'},{n:'Sales Returns',c:'Nominal',g:'sret'},
+ {n:'Purchases',c:'Nominal',g:'pur'},{n:'Purchase Returns',c:'Nominal',g:'pret'},{n:'Carriage Inwards',c:'Nominal',g:'car'},
+ {n:'Rent Paid',c:'Nominal',g:'iex'},{n:'Staff Salaries',c:'Nominal',g:'iex'},{n:'Electricity & Internet',c:'Nominal',g:'iex'},
+ {n:'Interest Paid',c:'Nominal',g:'iex'},{n:'Other Business Expenses',c:'Nominal',g:'iex'},
+ {n:'Commission / Discount Received',c:'Nominal',g:'iin'},{n:'Other Income',c:'Nominal',g:'iin'}
+];
+var ACC={};ACCOUNTS.forEach(function(a){ACC[a.n]=a;});
+var GST_RATES=[0,5,12,18,28];
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- helpers ---------- */
+function r2(n){return Math.round((n+Number.EPSILON)*100)/100;}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function normalSide(g){return (g==='ca'||g==='fa'||g==='drw'||g==='sret'||g==='pur'||g==='car'||g==='iex')?'dr':'cr';}
+function pad(n,w){var s=String(n);while(s.length<w)s='0'+s;return s;}
+
+/* Indian number format (en-IN). Uses Intl when it really gives Indian grouping, else a built-in fallback so offline never breaks. */
+var _nf=null;
+try{_nf=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});if(_nf.format(1234567.5)!=='12,34,567.50')_nf=null;}catch(e){_nf=null;}
+function indianGroup(a){
+  var s=a.toFixed(2).split('.'),i=s[0],last=i.slice(-3),rest=i.slice(0,-3);
+  if(rest)rest=rest.replace(/\B(?=(\d{2})+(?!\d))/g,',')+',';
+  return rest+last+'.'+s[1];
+}
+function inr(n){
+  n=r2(+n||0);var neg=n<0,a=Math.abs(n),s;
+  try{s=_nf?_nf.format(a):indianGroup(a);}catch(e){s=indianGroup(a);}
+  return (neg?'-':'')+'\u20B9'+s;
+}
+function fmtDate(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return iso||'';return m[3]+'-'+MON[+m[2]-1]+'-'+m[1];}
+function isoOK(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return false;var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3];}
+function addDay(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);if(!m)return iso;var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]+1));return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1,2)+'-'+pad(d.getUTCDate(),2);}
+
+/* ---------- state ---------- */
+var STORE_KEY='glassy_books_v1';
+function defaultSettings(){return {name:'Shree Ganesh Enterprises',type:'Sole Proprietorship',period:'FY 2025-26 (01-Apr-2025 to 31-Mar-2026)',gstin:'23AABCU9603R1ZM',currency:'INR',gstRate:18,closingStock:1000000,autoSave:false};}
+var settings=defaultSettings();
+var entries=demoEntries();
+var M=null; // computed model
+
+function periodRange(){
+  var m=/(\d{1,2})[-\s\/]([A-Za-z]{3})[a-z]*[-\s\/](\d{4})\s*(?:to|-|\u2013)\s*(\d{1,2})[-\s\/]([A-Za-z]{3})[a-z]*[-\s\/](\d{4})/.exec(settings.period||'');
+  if(m){
+    var a=MON.map(function(x){return x.toLowerCase();}).indexOf(m[2].toLowerCase()),b=MON.map(function(x){return x.toLowerCase();}).indexOf(m[5].toLowerCase());
+    if(a>=0&&b>=0){var s=m[3]+'-'+pad(a+1,2)+'-'+pad(+m[1],2),e=m[6]+'-'+pad(b+1,2)+'-'+pad(+m[4],2);if(isoOK(s)&&isoOK(e))return {start:s,end:e};}
+  }
+  return {start:'2025-04-01',end:'2026-03-31'};
+}
+
+function safeLoad(){
+  try{
+    var raw=window.localStorage.getItem(STORE_KEY);if(!raw)return false;
+    var d=JSON.parse(raw);if(!d||typeof d!=='object')return false;
+    if(!Array.isArray(d.entries))return false;
+    var ok=[];
+    d.entries.forEach(function(e){
+      if(e&&typeof e.id==='string'&&isoOK(e.date)&&ACC[e.dr]&&ACC[e.cr]&&isFinite(+e.amount)&&+e.amount>0){
+        ok.push({id:e.id,date:e.date,desc:String(e.desc||''),narr:String(e.narr||''),dr:e.dr,cr:e.cr,amount:r2(+e.amount),
+          gstMode:(e.gstMode==='excl'||e.gstMode==='incl')?e.gstMode:'none',gstRate:GST_RATES.indexOf(+e.gstRate)>=0?+e.gstRate:0});
+      }
+    });
+    if(!ok.length&&d.entries.length)return false;
+    entries=ok;
+    if(d.settings&&typeof d.settings==='object'){
+      var s=defaultSettings(),k;for(k in s){if(d.settings.hasOwnProperty(k)&&typeof d.settings[k]===typeof s[k])s[k]=d.settings[k];}
+      s.currency='INR';settings=s;
+    }
+    return true;
+  }catch(e){return false;}
+}
+function safeSave(){
+  try{window.localStorage.setItem(STORE_KEY,JSON.stringify({entries:entries,settings:settings}));return true;}catch(e){return false;}
+}
+
+/* =====================================================================
+   ACCOUNTING ENGINE
+===================================================================== */
+function gstSplit(amount,mode,rate){
+  amount=r2(+amount||0);
+  if(mode==='none'||!rate)return {base:amount,gst:0,total:amount,cgst:0,sgst:0};
+  var base,gst;
+  if(mode==='incl'){base=r2(amount/(1+rate/100));gst=r2(amount-base);}
+  else{base=amount;gst=r2(amount*rate/100);}
+  var c=r2(gst/2);
+  return {base:base,gst:gst,total:r2(base+gst),cgst:c,sgst:r2(gst-c)};
+}
+function isIncomeAcc(n){var a=ACC[n];return !!a&&(a.g==='sal'||a.g==='iin');}
+
+/* turns one entry into balanced ledger lines (incl. GST split) */
+function buildLines(e){
+  var s=gstSplit(e.amount,e.gstMode,e.gstRate),dr=e.dr,cr=e.cr,L=[],kind='none',rev=false;
+  function D(acc,amt,contra){return {acc:acc,side:'dr',amt:amt,contra:contra};}
+  function C(acc,amt,contra){return {acc:acc,side:'cr',amt:amt,contra:contra};}
+  if(s.gst>0){
+    if(isIncomeAcc(cr)){kind='output';L.push(D(dr,s.total,cr),C(cr,s.base,dr),C('Output GST',s.gst,dr));}
+    else if(dr==='Sales Returns'){kind='output';rev=true;L.push(D(dr,s.base,cr),D('Output GST',s.gst,cr),C(cr,s.total,dr));}
+    else if(cr==='Purchase Returns'){kind='input';rev=true;L.push(D(dr,s.total,cr),C(cr,s.base,dr),C('Input GST',s.gst,dr));}
+    else{kind='input';L.push(D(dr,s.base,cr),D('Input GST',s.gst,cr),C(cr,s.total,dr));}
+  }else{L.push(D(dr,s.base,cr),C(cr,s.base,dr));}
+  return {lines:L,split:s,kind:kind,rev:rev};
+}
+function sideRule(name,side){
+  var a=ACC[name];if(!a)return '';
+  if(a.c==='Real')return 'Real A/c: '+(side==='dr'?'Debit what comes in':'Credit what goes out')+' ('+name+')';
+  if(a.c==='Personal')return 'Personal A/c: '+(side==='dr'?'Debit the receiver':'Credit the giver')+' ('+name+')';
+  return 'Nominal A/c: '+(side==='dr'?'Debit expenses & losses':'Credit incomes & gains')+' ('+name+')';
+}
+function ruleFor(e){
+  var p=buildLines(e),seen={},out=[];
+  p.lines.forEach(function(l){var k=l.acc+l.side;if(!seen[k]){seen[k]=1;out.push(sideRule(l.acc,l.side));}});
+  return out.join(' | ');
+}
+function gstText(e,p){
+  if(!p.split.gst)return '';
+  var k=p.kind==='input'?'Input':'Output';
+  return k+' GST @'+e.gstRate+'%'+(p.rev?' (reversal)':'')+': CGST '+inr(p.split.cgst)+' + SGST '+inr(p.split.sgst)+(e.gstMode==='incl'?' [GST inclusive]':' [GST extra]');
+}
+
+function computeModel(list,st){
+  var ledger={},i;
+  ACCOUNTS.forEach(function(a){ledger[a.n]=[];});
+  var order=list.map(function(e,idx){return {e:e,i:idx};});
+  order.sort(function(a,b){return a.e.date<b.e.date?-1:a.e.date>b.e.date?1:a.i-b.i;});
+  var journal=[],tdr=0,tcr=0;
+  order.forEach(function(o){
+    var e=o.e,p=buildLines(e);
+    p.lines.forEach(function(l){ledger[l.acc].push({date:e.date,id:e.id,side:l.side,amt:l.amt,contra:l.contra});if(l.side==='dr')tdr+=l.amt;else tcr+=l.amt;});
+    journal.push({e:e,p:p});
+  });
+  var bal={};
+  ACCOUNTS.forEach(function(a){
+    var d=0,c=0;ledger[a.n].forEach(function(r){if(r.side==='dr')d+=r.amt;else c+=r.amt;});
+    d=r2(d);c=r2(c);var net=r2(d-c);
+    bal[a.n]={d:d,c:c,net:net,dr:net>0?net:0,cr:net<0?-net:0};
+  });
+  function dbal(n){return bal[n].net;}
+  function cbal(n){return r2(-bal[n].net);}
+  /* trial balance */
+  var tb=[],tD=0,tC=0;
+  ACCOUNTS.forEach(function(a){if(ledger[a.n].length){tb.push({n:a.n,c:a.c,dr:bal[a.n].dr,cr:bal[a.n].cr});tD+=bal[a.n].dr;tC+=bal[a.n].cr;}});
+  tD=r2(tD);tC=r2(tC);
+  /* trading */
+  var sales=cbal('Sales'),sret=dbal('Sales Returns'),pur=dbal('Purchases'),pret=cbal('Purchase Returns'),car=dbal('Carriage Inwards');
+  var cs=Math.max(0,r2(+st.closingStock||0));
+  var netSales=r2(sales-sret),netPur=r2(pur-pret);
+  var gp=r2(netSales+cs-netPur-car);
+  var trL=[{t:'To Purchases',a:pur}],trR=[{t:'By Sales',a:sales}];
+  if(pret)trL.push({t:'Less: Purchase Returns',a:-pret,cls:'sub'});
+  if(car)trL.push({t:'To Carriage Inwards',a:car});
+  if(sret)trR.push({t:'Less: Sales Returns',a:-sret,cls:'sub'});
+  trR.push({t:'By Closing Stock',a:cs});
+  if(gp>=0)trL.push({t:'To Gross Profit c/d',a:gp,cls:'b'});else trR.push({t:'By Gross Loss c/d',a:-gp,cls:'b'});
+  /* P&L */
+  var iex=[],iin=[],tIex=0,tIin=0;
+  ACCOUNTS.forEach(function(a){
+    if(a.g==='iex'&&ledger[a.n].length){var v=dbal(a.n);iex.push({t:'To '+a.n,a:v});tIex+=v;}
+    if(a.g==='iin'&&ledger[a.n].length){var w=cbal(a.n);iin.push({t:'By '+a.n,a:w});tIin+=w;}
+  });
+  tIex=r2(tIex);tIin=r2(tIin);
+  var np=r2(gp+tIin-tIex);
+  var plL=iex.slice(),plR=iin.slice();
+  if(gp>=0)plR.unshift({t:'By Gross Profit b/d',a:gp,cls:'b'});else plL.unshift({t:'To Gross Loss b/d',a:-gp,cls:'b'});
+  if(np>=0)plL.push({t:'To Net Profit c/d (to Capital)',a:np,cls:'b'});else plR.push({t:'By Net Loss c/d (to Capital)',a:-np,cls:'b'});
+  /* balance sheet */
+  var liab=[],assets=[],extraL=[],extraA=[];
+  var cap=cbal('Capital'),drw=dbal('Drawings');
+  liab.push({t:'Capital (Opening / Introduced)',a:cap});
+  liab.push({t:np>=0?'Add: Net Profit':'Less: Net Loss',a:np,cls:'sub'});
+  if(ledger['Drawings'].length)liab.push({t:'Less: Drawings',a:-drw,cls:'sub'});
+  var liabAcc=[];
+  var faRows=[],caRows=[];
+  if(cs>0)caRows.push({t:'Closing Stock',a:cs});
+  ACCOUNTS.forEach(function(a){
+    var has=ledger[a.n].length>0;
+    if(a.g==='fa'||a.g==='ca'){
+      var v=dbal(a.n);
+      if(!has)return;
+      if(v>=0)(a.g==='fa'?faRows:caRows).push({t:a.n,a:v});
+      else extraL.push({t:a.n+(a.n==='Bank'?' (Overdraft)':' (credit balance)'),a:-v});
+    }else if(a.g==='li'){
+      var w=cbal(a.n);
+      if(!has)return;
+      if(w>=0)liabAcc.push({t:a.n,a:w});else extraA.push({t:a.n+' (debit balance / advance)',a:-w});
+    }
+  });
+  var L2=liab.slice();
+  if(liabAcc.length||extraL.length){L2.push({t:'Liabilities',head:true});liabAcc.forEach(function(x){L2.push(x);});extraL.forEach(function(x){L2.push(x);});}
+  var A2=[];
+  if(faRows.length){A2.push({t:'Fixed Assets',head:true});faRows.forEach(function(x){A2.push(x);});}
+  if(caRows.length||extraA.length){A2.push({t:'Current Assets',head:true});caRows.forEach(function(x){A2.push(x);});extraA.forEach(function(x){A2.push(x);});}
+  function sumRows(rows){var s=0;rows.forEach(function(r){if(!r.head)s+=r.a;});return r2(s);}
+  var totL=sumRows(L2),totA=sumRows(A2);
+  /* kpis */
+  var totalExp=r2(netSales+tIin-np);
+  return {ledger:ledger,bal:bal,journal:journal,tb:tb,tbD:tD,tbC:tC,tbOK:Math.abs(tD-tC)<0.005,
+    sales:sales,sret:sret,pur:pur,pret:pret,car:car,cs:cs,netSales:netSales,netPur:netPur,gp:gp,trL:trL,trR:trR,
+    plL:plL,plR:plR,tIex:tIex,tIin:tIin,np:np,
+    bsL:L2,bsA:A2,totL:totL,totA:totA,bsOK:Math.abs(totL-totA)<0.005,
+    jDr:r2(tdr),jCr:r2(tcr),
+    kpi:{cashBank:r2(dbal('Cash')+dbal('Bank')),sales:netSales,exp:totalExp,np:np,assets:totA}};
+}
+
+/* =====================================================================
+   30 DEMO ENTRIES
+===================================================================== */
+function demoEntries(){
+  function E(id,date,desc,narr,dr,cr,amount,gstMode,gstRate){return {id:id,date:date,desc:desc,narr:narr,dr:dr,cr:cr,amount:amount,gstMode:gstMode,gstRate:gstRate};}
+  return [
+   E('JE-001','2025-04-01','Capital introduced by proprietor','Being capital brought in by the owner and deposited in the business bank account','Bank','Capital',5000000,'none',0),
+   E('JE-002','2025-04-01','Purchase of machinery','Being machinery purchased for the business and paid through bank','Machinery','Bank',3000000,'none',0),
+   E('JE-003','2025-04-03','Purchase of office furniture','Being office furniture bought (GST inclusive) and paid by bank','Furniture','Bank',118000,'incl',18),
+   E('JE-004','2025-04-05','Purchase of computer equipment','Being computers and printer bought (GST inclusive) and paid by bank','Computer Equipment','Bank',177000,'incl',18),
+   E('JE-005','2025-04-07','Cash withdrawn from bank','Being cash withdrawn from bank for day-to-day business use (contra entry)','Cash','Bank',300000,'none',0),
+   E('JE-006','2025-04-10','Credit purchase of goods','Being goods bought on credit from supplier, plus 18% GST','Purchases','Creditors',1500000,'excl',18),
+   E('JE-007','2025-04-15','Purchase of goods via bank','Being goods bought and paid by bank, plus 12% GST','Purchases','Bank',900000,'excl',12),
+   E('JE-008','2025-04-18','Cash purchase of goods','Being goods bought for cash (no GST charged)','Purchases','Cash',120000,'none',0),
+   E('JE-009','2025-04-20','Carriage inwards paid','Being freight paid to bring purchased goods to the shop','Carriage Inwards','Cash',12000,'none',0),
+   E('JE-010','2025-05-02','Credit sale of goods','Being goods sold on credit to customer, plus 18% GST','Debtors','Sales',500000,'excl',18),
+   E('JE-011','2025-05-06','Cash sale of goods','Being goods sold for cash, plus 12% GST','Cash','Sales',150000,'excl',12),
+   E('JE-012','2025-05-12','Sale of goods via bank','Being goods sold and amount received in bank (GST inclusive)','Bank','Sales',354000,'incl',18),
+   E('JE-013','2025-05-15','Cash sale (no GST)','Being small cash sale of goods without GST','Cash','Sales',60000,'none',0),
+   E('JE-014','2025-05-20','Rent paid','Being shop rent for the month paid by bank','Rent Paid','Bank',40000,'none',0),
+   E('JE-015','2025-06-01','Staff salaries paid','Being staff salaries for May paid by bank','Staff Salaries','Bank',120000,'none',0),
+   E('JE-016','2025-06-05','Electricity & internet bill','Being electricity and internet bill paid by bank (GST inclusive)','Electricity & Internet','Bank',11800,'incl',18),
+   E('JE-017','2025-06-10','Purchase return','Being defective goods returned to supplier, GST reversed','Creditors','Purchase Returns',50000,'excl',18),
+   E('JE-018','2025-06-15','Sales return','Being goods returned by customer, GST reversed','Sales Returns','Debtors',30000,'excl',18),
+   E('JE-019','2025-06-20','Received from debtors','Being cash received from customers against their dues, by bank','Bank','Debtors',400000,'none',0),
+   E('JE-020','2025-06-25','Paid to creditors','Being part payment made to suppliers by bank','Creditors','Bank',800000,'none',0),
+   E('JE-021','2025-07-05','Credit purchase of goods','Being goods bought on credit from supplier, plus 12% GST','Purchases','Creditors',800000,'excl',12),
+   E('JE-022','2025-07-10','Credit sale of goods','Being goods sold on credit to customer, plus 18% GST','Debtors','Sales',800000,'excl',18),
+   E('JE-023','2025-07-20','Commission received','Being commission earned and received in bank, plus 18% GST','Bank','Commission / Discount Received',25000,'excl',18),
+   E('JE-024','2025-08-01','Owner\u2019s drawings','Being money taken by the owner for personal use','Drawings','Bank',60000,'none',0),
+   E('JE-025','2025-08-10','Bank loan received','Being business loan received in bank account','Bank','Bank Loan',500000,'none',0),
+   E('JE-026','2025-09-01','Interest paid on bank loan','Being interest on bank loan paid','Interest Paid','Bank',15000,'none',0),
+   E('JE-027','2025-10-01','Staff salaries paid','Being staff salaries for September paid by bank','Staff Salaries','Bank',125000,'none',0),
+   E('JE-028','2025-11-15','Sale of goods via bank','Being festival-season sales received in bank (GST inclusive)','Bank','Sales',1180000,'incl',18),
+   E('JE-029','2026-01-12','Received from debtors','Being amount received from customers by bank','Bank','Debtors',700000,'none',0),
+   E('JE-030','2026-03-25','Office & other business expenses','Being stationery, tea and small office expenses paid in cash','Other Business Expenses','Cash',8500,'none',0)
+  ];
+}
+
+/* =====================================================================
+   NATURAL-LANGUAGE / VOICE PARSER
+===================================================================== */
+var NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+var MULW={thousand:1000,lakh:100000,lakhs:100000,lac:100000,lacs:100000,crore:10000000,crores:10000000};
+function tokWord(t){return String(t||'').toLowerCase().replace(/[^a-z]/g,'');}
+function wordsToDigits(text){
+  var toks=String(text).split(/\s+/),out=[],i=0;
+  while(i<toks.length){
+    var w=tokWord(toks[i]);
+    if(NUMW.hasOwnProperty(w)){
+      var total=0,cur=0,j=i;
+      while(j<toks.length){
+        var t=tokWord(toks[j]);
+        if(NUMW.hasOwnProperty(t)){cur+=NUMW[t];j++;}
+        else if(t==='hundred'){cur=(cur||1)*100;j++;}
+        else if(MULW.hasOwnProperty(t)){total+=(cur||1)*MULW[t];cur=0;j++;}
+        else if(t==='and'&&j+1<toks.length&&NUMW.hasOwnProperty(tokWord(toks[j+1]))){j++;}
+        else break;
+      }
+      out.push(String(total+cur));i=j;
+    }else{out.push(toks[i]);i++;}
+  }
+  return out.join(' ');
+}
+var MONRE='jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+function monIdx(s){return MON.map(function(x){return x.toLowerCase();}).indexOf(String(s).slice(0,3).toLowerCase());}
+function fiscalYear(mo){var y=+periodRange().start.slice(0,4);return mo>=4?y:y+1;}
+function extractDate(t){
+  var m,y,mo,d,res=null;
+  if((m=/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/.exec(t))){y=+m[1];mo=+m[2];d=+m[3];}
+  else if((m=/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\b/.exec(t))){d=+m[1];mo=+m[2];y=+m[3];}
+  else if((m=new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?('+MONRE+')\\b\\.?,?\\s*(\\d{4})?','i').exec(t))){d=+m[1];mo=monIdx(m[2])+1;y=m[3]?+m[3]:fiscalYear(mo);}
+  else if((m=new RegExp('\\b('+MONRE+')\\b\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b,?\\s*(\\d{4})?','i').exec(t))){mo=monIdx(m[1])+1;d=+m[2];y=m[3]?+m[3]:fiscalYear(mo);}
+  else if((m=/\btoday\b/.exec(t))||(m=/\byesterday\b/.exec(t))){
+    var dt=new Date();if(/yesterday/.test(m[0]))dt.setDate(dt.getDate()-1);
+    var iso0=dt.getFullYear()+'-'+pad(dt.getMonth()+1,2)+'-'+pad(dt.getDate(),2);
+    return {iso:iso0,rest:t.replace(m[0],' ')};
+  }
+  if(m){var iso=y+'-'+pad(mo,2)+'-'+pad(d,2);if(isoOK(iso))res={iso:iso,rest:t.replace(m[0],' ')};}
+  return res;
+}
+function extractGST(t){
+  var res={mode:'none',rate:0,rest:t,mentioned:false},m;
+  if(/\b(no|without|nil)\s+gst\b/.test(t)){res.rest=t.replace(/\b(no|without|nil)\s+gst\b/,' ');return res;}
+  m=/(\d{1,2}(?:\.\d+)?)\s*(?:%|percent|per\s*cent)\s*(?:gst|tax)?/i.exec(t)||/gst\s*(?:@|of|at|rate)?\s*(\d{1,2}(?:\.\d+)?)\s*(?:%|percent)?/i.exec(t);
+  var rate=0;
+  if(m){rate=parseFloat(m[1]);res.rest=t.replace(m[0],' ');res.mentioned=true;}
+  else if(/\bgst\b/.test(t)){rate=+settings.gstRate||18;res.mentioned=true;}
+  if(rate>0){
+    var best=GST_RATES[1],diff=1e9;GST_RATES.forEach(function(r){if(r>0&&Math.abs(r-rate)<diff){diff=Math.abs(r-rate);best=r;}});
+    res.rate=best;
+    res.mode=/\b(inclusive|including|incl|included)\b/.test(t)?'incl':'excl';
+  }
+  return res;
+}
+function extractAmount(t){
+  var re=/(rs\.?|\u20B9|inr|rupees?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(crores?\b|cr\b|lakhs?\b|lacs?\b|thousand\b|k\b|rupees?\b|rs\b)?/gi,m,c=[];
+  while((m=re.exec(t))!==null){
+    var num=parseFloat(m[2].replace(/,/g,''));if(!isFinite(num))continue;
+    var unit=(m[3]||'').toLowerCase(),mult=1;
+    if(/^cr/.test(unit))mult=1e7;else if(/^(lakh|lac)/.test(unit))mult=1e5;else if(unit==='thousand'||unit==='k')mult=1e3;
+    c.push({v:r2(num*mult),cur:!!(m[1]||/^(rupee|rs)/.test(unit)),mu:mult>1});
+  }
+  if(!c.length)return null;
+  var i;
+  for(i=0;i<c.length;i++)if(c[i].cur&&c[i].v>0)return c[i].v;
+  var best=null;
+  c.forEach(function(x){if(x.mu&&(!best||x.v>best.v))best=x;});
+  if(best)return best.v;
+  c.forEach(function(x){if(!best||x.v>best.v)best=x;});
+  return best&&best.v>0?best.v:null;
+}
+function detectMode(t){
+  if(/\b(on credit|credit purchase|credit sale|on account|on loan terms|later|credit basis)\b/.test(t)||/\bcredit\b/.test(t))return 'credit';
+  if(/\b(bank|cheque|check|neft|rtgs|upi|online|imps|card|gpay|phonepe|paytm)\b/.test(t))return 'bank';
+  if(/\bcash\b/.test(t))return 'cash';
+  return '';
+}
+function detectKind(t,mode){
+  var bank=mode==='bank',cash=mode==='cash',credit=mode==='credit';
+  function pay(def){return bank?'Bank':cash?'Cash':def;}
+  function payC(def){return credit?'Creditors':bank?'Bank':cash?'Cash':def;}
+  function rcvD(def){return credit?'Debtors':bank?'Bank':cash?'Cash':def;}
+  var K=function(label,dr,cr){return {label:label,dr:dr,cr:cr};};
+  if(/\bdeposit(?:ed)?\b.*\b(cash)\b|\bcash\b.*\bdeposit/.test(t))return K('Cash deposited in bank','Bank','Cash');
+  if(/\bdrawings?\b|personal use|personal expense|owner (?:took|withdrew|took out)|proprietor (?:took|withdrew)/.test(t))return K('Owner\u2019s drawings','Drawings',pay('Cash'));
+  if(/(?:withdr(?:ew|awn|aw)|took out|taken out).{0,25}\bcash\b|\bcash\b.{0,15}withdr/.test(t))return K('Cash withdrawn from bank','Cash','Bank');
+  if(/interest.{0,12}(?:received|earned)|(?:received|earned).{0,12}interest/.test(t))return K('Interest received','Bank','Other Income');
+  if(/\binterest\b/.test(t))return K('Interest paid',"Interest Paid",pay('Bank'));
+  if(/(?:took|taken|obtained|received|availed|got|raised|sanctioned).{0,20}\bloan\b|\bloan\b.{0,12}(?:received|taken|obtained|sanctioned)/.test(t))return K('Bank loan received',(cash?'Cash':'Bank'),'Bank Loan');
+  if(/\bcapital\b|introduced|invested|investment by|started (?:the )?business|owner brought/.test(t))return K('Capital introduced',(cash?'Cash':'Bank'),'Capital');
+  if(/sales? return|returns? inward|(?:customer|buyer)s?.{0,25}return|goods returned by|returned by (?:the )?(?:customer|buyer)/.test(t))return K('Sales return','Sales Returns',cash?'Cash':bank?'Bank':'Debtors');
+  if(/purchase return|returns? outward|returned?.{0,30}(?:supplier|vendor|creditor)|return(?:ed)? (?:of )?goods to/.test(t))return K('Purchase return',cash?'Cash':bank?'Bank':'Creditors','Purchase Returns');
+  if(/(?:received|receipt|collected|got|recovered).{0,35}(?:debtor|customer)|from (?:debtors?|customers?)/.test(t))return K('Received from debtors',pay('Bank'),'Debtors');
+  if(/(?:paid|payment|settled|cleared|repaid).{0,35}(?:creditor|supplier|vendor)|to (?:creditors?|suppliers?|vendors?)/.test(t))return K('Paid to creditors','Creditors',pay('Bank'));
+  if(/other income|scrap|dividend|rental income|misc(?:ellaneous)? income/.test(t))return K('Other income',pay('Bank'),'Other Income');
+  if(/commission (?:paid|given)|paid commission/.test(t))return K('Commission paid','Other Business Expenses',pay('Cash'));
+  if(/commission|discount (?:received|earned)|received discount/.test(t))return K('Commission / discount received',pay('Bank'),'Commission / Discount Received');
+  if(/computer|laptop|printer|server|desktop|\bpcs?\b/.test(t)&&!/sold|sale/.test(t))return K('Purchase of computer equipment','Computer Equipment',payC('Bank'));
+  if(/furniture|chairs?|tables?|desks?|almirah|cabinet|sofa/.test(t)&&!/sold|sale/.test(t))return K('Purchase of office furniture','Furniture',payC('Bank'));
+  if(/machinery|machines?|plant\b|equipment/.test(t)&&!/sold|sale/.test(t))return K('Purchase of machinery','Machinery',payC('Bank'));
+  if(/\brent\b/.test(t))return K('Rent paid','Rent Paid',pay('Cash'));
+  if(/salary|salaries|wages|staff|payroll/.test(t))return K('Staff salaries paid','Staff Salaries',pay('Cash'));
+  if(/electricity|internet|broadband|wifi|power bill|phone bill/.test(t))return K('Electricity & internet bill','Electricity & Internet',pay('Cash'));
+  if(/carriage|freight|cartage|transport(?:ation)? inward/.test(t))return K('Carriage inwards paid','Carriage Inwards',pay('Cash'));
+  if(/purchas|bought|\bbuy\b|procured|stocked up/.test(t))return K(credit?'Credit purchase of goods':cash?'Cash purchase of goods':bank?'Purchase of goods via bank':'Purchase of goods','Purchases',payC('Cash'));
+  if(/\bsold\b|\bsale\b|\bsales\b|\bsell\b|revenue|supplied/.test(t))return K(credit?'Credit sale of goods':cash?'Cash sale of goods':bank?'Sale of goods via bank':'Sale of goods',rcvD('Cash'),'Sales');
+  if(/expense|stationery|repair|maintenance|tea\b|office|travel|advertis|insurance|bill\b|paid/.test(t))return K('Business expense','Other Business Expenses',pay('Cash'));
+  return null;
+}
+function parseNL(raw){
+  var orig=String(raw||'').trim();
+  if(!orig)return {ok:false,msg:'Please type or speak a transaction first.'};
+  var t=wordsToDigits(orig).toLowerCase();
+  t=t.replace(/[\u2019']s\b/g,'s');
+  var dt=extractDate(t),date=null;
+  if(dt){date=dt.iso;t=dt.rest;}
+  var g=extractGST(t);t=g.rest;
+  var amount=extractAmount(t);
+  var mode=detectMode(t);
+  var kind=detectKind(t,mode);
+  if(!kind)return {ok:false,msg:'Could not understand the type of transaction. Try words like purchased, sold, paid, received, rent, salary, capital or drawings.',amount:amount,date:date,gst:g};
+  var narr=orig.charAt(0).toUpperCase()+orig.slice(1);if(!/[.!?]$/.test(narr))narr+='.';
+  return {ok:true,kind:kind,date:date,amount:amount,gstMode:g.mode,gstRate:g.rate,desc:kind.label,narr:'Being '+narr.charAt(0).toLowerCase()+narr.slice(1),
+    msg:amount==null?'Understood the transaction type, but no amount was found. Please enter the amount.':''};
+}
+
+/* =====================================================================
+   PRESETS
+===================================================================== */
+var PRESETS=[
+ {k:'',l:'— Choose a quick category —'},
+ {k:'cap',l:'Capital Introduced',dr:'Bank',cr:'Capital',d:'Capital introduced by proprietor'},
+ {k:'mach',l:'Purchase of Machinery / Asset',dr:'Machinery',cr:'Bank',d:'Purchase of machinery'},
+ {k:'furn',l:'Purchase of Office Furniture',dr:'Furniture',cr:'Bank',d:'Purchase of office furniture'},
+ {k:'comp',l:'Purchase of Computer Equipment',dr:'Computer Equipment',cr:'Bank',d:'Purchase of computer equipment'},
+ {k:'pur',l:'Purchase of Goods (Cash)',dr:'Purchases',cr:'Cash',d:'Cash purchase of goods'},
+ {k:'purc',l:'Purchase of Goods (Credit)',dr:'Purchases',cr:'Creditors',d:'Credit purchase of goods'},
+ {k:'sal',l:'Sale of Goods (Cash)',dr:'Cash',cr:'Sales',d:'Cash sale of goods'},
+ {k:'salb',l:'Sale of Goods (Bank)',dr:'Bank',cr:'Sales',d:'Sale of goods via bank'},
+ {k:'salc',l:'Sale of Goods (Credit)',dr:'Debtors',cr:'Sales',d:'Credit sale of goods'},
+ {k:'exp',l:'Business Expense',dr:'Other Business Expenses',cr:'Cash',d:'Business expense'},
+ {k:'rent',l:'Rent Paid',dr:'Rent Paid',cr:'Bank',d:'Rent paid'},
+ {k:'sala',l:'Staff Salaries',dr:'Staff Salaries',cr:'Bank',d:'Staff salaries paid'},
+ {k:'elec',l:'Electricity & Internet Bill',dr:'Electricity & Internet',cr:'Bank',d:'Electricity & internet bill'},
+ {k:'carr',l:'Carriage Inwards',dr:'Carriage Inwards',cr:'Cash',d:'Carriage inwards paid'},
+ {k:'oi',l:'Other Income',dr:'Bank',cr:'Other Income',d:'Other income received'},
+ {k:'comm',l:'Commission / Discount Received',dr:'Bank',cr:'Commission / Discount Received',d:'Commission received'},
+ {k:'rdeb',l:'Receipt from Debtors',dr:'Bank',cr:'Debtors',d:'Received from debtors'},
+ {k:'pcred',l:'Payment to Creditors',dr:'Creditors',cr:'Bank',d:'Paid to creditors'},
+ {k:'pret',l:'Purchase Return',dr:'Creditors',cr:'Purchase Returns',d:'Purchase return'},
+ {k:'sret',l:'Sales Return',dr:'Sales Returns',cr:'Debtors',d:'Sales return'},
+ {k:'draw',l:'Owner\u2019s Drawings',dr:'Drawings',cr:'Bank',d:'Owner\u2019s drawings'},
+ {k:'loan',l:'Bank Loan Received',dr:'Bank',cr:'Bank Loan',d:'Bank loan received'},
+ {k:'int',l:'Interest Paid',dr:'Interest Paid',cr:'Bank',d:'Interest paid'},
+ {k:'cw',l:'Cash Withdrawn from Bank',dr:'Cash',cr:'Bank',d:'Cash withdrawn from bank'}
+];
+
+/* =====================================================================
+   DOM + RENDERING
+===================================================================== */
+function $(id){return document.getElementById(id);}
+var S={editId:null,attempted:false,ackSig:'',crTouched:false,activeTab:'journal'};
+
+function toast(msg,type){
+  var box=$('toasts');if(!box)return;
+  var d=document.createElement('div');d.className='toast '+(type||'');d.textContent=msg;box.appendChild(d);
+  setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},type==='err'||type==='warn'?5200:3200);
+}
+/* generic dialog */
+function showDialog(title,html,buttons){
+  $('dlgTitle').textContent=title;$('dlgBody').innerHTML=html;
+  var f=$('dlgFoot');f.innerHTML='';
+  (buttons||[{label:'OK',primary:true}]).forEach(function(b){
+    var el=document.createElement('button');el.className='btn'+(b.primary?' primary':'')+(b.danger?' danger':'');el.type='button';el.textContent=b.label;
+    el.addEventListener('click',function(){closeDialog();if(b.fn)b.fn();});f.appendChild(el);
+  });
+  $('dlg').classList.add('open');
+  var first=f.querySelector('button');if(first)first.focus();
+}
+function closeDialog(){$('dlg').classList.remove('open');}
+function openModal(id){var el=$(id);el.classList.add('open');}
+function closeModal(id){$(id).classList.remove('open');if(id==='txnModal')stopVoice(true);}
+
+function renderHeader(){
+  $('coName').textContent=settings.name;$('coType').textContent=settings.type;$('coFY').textContent=settings.period;
+  $('coGSTIN').textContent=settings.gstin||'—';$('coCur').textContent='INR (\u20B9)';$('coGST').textContent=settings.gstRate+'%';
+  document.title=settings.name+' — Accounts';
+  $('phName').textContent=settings.name;
+  $('phMeta').textContent='GSTIN: '+(settings.gstin||'—')+'  |  '+settings.period+'  |  Currency: INR (\u20B9)';
+}
+function renderKPIs(){
+  var k=M.kpi;
+  $('kCash').textContent=inr(k.cashBank);$('kSales').textContent=inr(k.sales);$('kExp').textContent=inr(k.exp);
+  $('kNPL').textContent=k.np>=0?'Net Profit':'Net Loss';
+  var np=$('kNP');np.textContent=inr(Math.abs(k.np));np.className='v '+(k.np>=0?'pos':'neg');
+  $('kAssets').textContent=inr(k.assets);
+}
+function renderJournal(){
+  var q=($('jSearch').value||'').toLowerCase(),html='',cnt=0;
+  M.journal.forEach(function(j){
+    var e=j.e,p=j.p;
+    if(q&&(e.id+' '+e.desc+' '+e.narr+' '+e.dr+' '+e.cr+' '+e.date+' '+fmtDate(e.date)).toLowerCase().indexOf(q)<0)return;
+    cnt++;
+    var n=p.lines.length;
+    p.lines.forEach(function(l,i){
+      html+='<tr'+(i===0?' class="first"':'')+'>';
+      if(i===0)html+='<td rowspan="'+n+'" style="white-space:nowrap">'+esc(fmtDate(e.date))+'</td><td rowspan="'+n+'"><b>'+esc(e.id)+'</b></td>';
+      html+='<td'+(l.side==='cr'?' class="cr-line"':'')+'>'+(l.side==='dr'?esc(l.acc)+' A/c <i>Dr</i>':'To '+esc(l.acc)+' A/c')+'</td>';
+      if(i===0){
+        html+='<td rowspan="'+n+'" class="narr"><b>'+esc(e.desc)+'</b><br><small>'+esc(e.narr)+'</small></td>';
+        html+='<td rowspan="'+n+'" class="gstc">'+(p.split.gst?esc(gstText(e,p)):'<span class="note">No GST</span>')+'</td>';
+        html+='<td rowspan="'+n+'" class="rule">'+esc(ruleFor(e))+'</td>';
+      }
+      html+='<td class="num">'+(l.side==='dr'?inr(l.amt):'')+'</td><td class="num">'+(l.side==='cr'?inr(l.amt):'')+'</td>';
+      if(i===0)html+='<td rowspan="'+n+'" class="act-col" style="white-space:nowrap"><button class="btn sm" data-edit="'+esc(e.id)+'">Edit</button> <button class="btn sm danger" data-del="'+esc(e.id)+'">Delete</button></td>';
+      html+='</tr>';
+    });
+  });
+  if(!cnt)html='<tr><td colspan="9" style="text-align:center;padding:24px">No entries to show. Click “Record Transaction” to add one.</td></tr>';
+  $('jBody').innerHTML=html;
+  $('jFoot').innerHTML='<tr class="tot"><td colspan="6">Total ('+M.journal.length+' entries)</td><td class="num">'+inr(M.jDr)+'</td><td class="num">'+inr(M.jCr)+'</td><td class="act-col"></td></tr>';
+}
+function tAccountHTML(name,rows){
+  var Lf=[],Rt=[],td=0,tc=0,end=periodRange().end;
+  rows.forEach(function(r){
+    if(r.side==='dr'){Lf.push({d:r.date,p:'To '+r.contra+' A/c',id:r.id,a:r.amt});td+=r.amt;}
+    else{Rt.push({d:r.date,p:'By '+r.contra+' A/c',id:r.id,a:r.amt});tc+=r.amt;}
+  });
+  td=r2(td);tc=r2(tc);var tot=Math.max(td,tc),bd=null,diff=r2(Math.abs(td-tc));
+  if(td>tc){Rt.push({d:end,p:'By Balance c/d',a:diff,cd:true});bd={side:'L',p:'To Balance b/d',a:diff};}
+  else if(tc>td){Lf.push({d:end,p:'To Balance c/d',a:diff,cd:true});bd={side:'R',p:'By Balance b/d',a:diff};}
+  var n=Math.max(Lf.length,Rt.length),h='';
+  function cell(x,isL){
+    if(!x)return '<td></td><td></td><td class="num"></td>';
+    return '<td style="white-space:nowrap">'+esc(fmtDate(x.d))+'</td><td>'+esc(x.p)+(x.id?' <small>'+esc(x.id)+'</small>':'')+'</td><td class="num">'+inr(x.a)+'</td>';
+  }
+  var i,html='<table><thead><tr><th colspan="3" style="text-align:center">Dr.</th><th colspan="3" style="text-align:center">Cr.</th></tr></thead><tbody>';
+  for(i=0;i<n;i++){
+    var l=Lf[i],r=Rt[i];
+    html+='<tr>'+cell(l,true).replace('<td>','<td>').replace(/(<td class="num">[^<]*<\/td>)$/,function(m){return m.replace('<td class="num"','<td class="num l"');})+cell(r,false)+'</tr>';
+  }
+  html+='<tr class="tot"><td></td><td>Total</td><td class="num l">'+inr(tot)+'</td><td></td><td>Total</td><td class="num">'+inr(tot)+'</td></tr>';
+  if(bd){
+    html+='<tr>'+(bd.side==='L'?'<td>'+esc(fmtDate(addDay(end)))+'</td><td><b>'+bd.p+'</b></td><td class="num l"><b>'+inr(bd.a)+'</b></td><td></td><td></td><td></td>'
+      :'<td></td><td></td><td class="num l"></td><td>'+esc(fmtDate(addDay(end)))+'</td><td><b>'+bd.p+'</b></td><td class="num"><b>'+inr(bd.a)+'</b></td>')+'</tr>';
+  }
+  html+='</tbody></table>';
+  return '<div class="tacc"><h3>'+esc(name)+' A/c <small>('+esc(ACC[name].c)+')</small></h3>'+html+'</div>';
+}
+function renderLedger(){
+  var sel=$('ledSel'),cur=sel.value||'ALL',active=ACCOUNTS.filter(function(a){return M.ledger[a.n].length;}),o='<option value="ALL">All active accounts ('+active.length+')</option>';
+  active.forEach(function(a){o+='<option value="'+esc(a.n)+'">'+esc(a.n)+'</option>';});
+  sel.innerHTML=o;
+  var ok=false;active.forEach(function(a){if(a.n===cur)ok=true;});
+  sel.value=(cur==='ALL'||ok)?cur:'ALL';
+  var h='';
+  active.forEach(function(a){if(sel.value==='ALL'||sel.value===a.n)h+=tAccountHTML(a.n,M.ledger[a.n]);});
+  $('ledgerWrap').innerHTML=h||'<p>No ledger entries yet.</p>';
+}
+function renderTB(){
+  var h='<table><thead><tr><th>Account</th><th>Class</th><th class="num">Debit (₹)</th><th class="num">Credit (₹)</th></tr></thead><tbody>';
+  M.tb.forEach(function(r){h+='<tr><td>'+esc(r.n)+'</td><td>'+esc(r.c)+'</td><td class="num">'+(r.dr?inr(r.dr):'')+'</td><td class="num">'+(r.cr?inr(r.cr):'')+'</td></tr>';});
+  h+='<tr class="tot"><td colspan="2">Total</td><td class="num">'+inr(M.tbD)+'</td><td class="num">'+inr(M.tbC)+'</td></tr></tbody></table>';
+  $('tbWrap').innerHTML=h;
+  $('tbBadge').innerHTML=M.tbOK?'<span class="badge ok">Trial Balance Tallied ✓</span>':'<span class="badge bad">Mismatch Alert ⚠ (difference '+inr(Math.abs(M.tbD-M.tbC))+')</span>';
+}
+function stmtTable(L,R,leftHead,rightHead){
+  var n=Math.max(L.length,R.length),i,sl=0,sr=0;
+  function sum(a){var s=0;a.forEach(function(x){if(!x.head)s+=x.a;});return r2(s);}
+  sl=sum(L);sr=sum(R);
+  var h='<table><thead><tr><th>'+esc(leftHead)+'</th><th class="num">Amount (₹)</th><th>'+esc(rightHead)+'</th><th class="num">Amount (₹)</th></tr></thead><tbody>';
+  function c(x){
+    if(!x)return '<td></td><td class="num"></td>';
+    if(x.head)return '<td colspan="2" style="font-weight:800;background:rgba(15,23,42,.05)">'+esc(x.t)+'</td>';
+    return '<td'+(x.cls==='sub'?' style="color:#475569;padding-left:22px"':x.cls==='b'?' style="font-weight:700"':'')+'>'+esc(x.t)+'</td><td class="num">'+(x.a<0?'('+inr(-x.a)+')':inr(x.a))+'</td>';
+  }
+  for(i=0;i<n;i++)h+='<tr>'+c(L[i])+c(R[i])+'</tr>';
+  h+='<tr class="tot"><td>Total</td><td class="num">'+inr(sl)+'</td><td>Total</td><td class="num">'+inr(sr)+'</td></tr></tbody></table>';
+  return h;
+}
+function renderPL(){
+  var gp=M.gp,np=M.np;
+  $('plSummary').innerHTML=
+    '<div class="kpi"><div class="l">Net Sales</div><div class="v">'+inr(M.netSales)+'</div></div>'+
+    '<div class="kpi"><div class="l">'+(gp>=0?'Gross Profit':'Gross Loss')+'</div><div class="v '+(gp>=0?'pos':'neg')+'">'+inr(Math.abs(gp))+'</div><div class="s">'+(M.netSales?(r2(gp/M.netSales*100))+'% of net sales':'')+'</div></div>'+
+    '<div class="kpi"><div class="l">'+(np>=0?'Net Profit':'Net Loss')+'</div><div class="v '+(np>=0?'pos':'neg')+'">'+inr(Math.abs(np))+'</div><div class="s">'+(M.netSales?(r2(np/M.netSales*100))+'% of net sales':'')+'</div></div>';
+  $('trTitle').textContent='Trading Account for the period '+settings.period.replace(/^FY\s*/,'FY ');
+  $('plTitle').textContent='Profit & Loss Account for the period '+settings.period.replace(/^FY\s*/,'FY ');
+  $('trWrap').innerHTML=stmtTable(M.trL,M.trR,'Dr. Particulars','Cr. Particulars');
+  $('plWrap').innerHTML=stmtTable(M.plL,M.plR,'Dr. Particulars','Cr. Particulars');
+  var ci=$('csInput');if(document.activeElement!==ci)ci.value=settings.closingStock;
+}
+function renderBS(){
+  $('bsTitle').textContent='Balance Sheet as at '+fmtDate(periodRange().end);
+  $('bsWrap').innerHTML=stmtTable(M.bsL,M.bsA,'Capital & Liabilities','Assets');
+  $('bsBadge').innerHTML=M.bsOK?'<span class="badge ok">Balance Sheet Tallied ✓</span>':'<span class="badge bad">Balance Sheet Mismatch ⚠ ('+inr(Math.abs(M.totL-M.totA))+')</span>';
+}
+function renderAll(){
+  M=computeModel(entries,settings);
+  renderHeader();renderKPIs();renderJournal();renderLedger();renderTB();renderPL();renderBS();
+}
+
+/* =====================================================================
+   TRANSACTION FORM
+===================================================================== */
+function accOptions(){return ACCOUNTS.map(function(a){return '<option value="'+esc(a.n)+'">'+esc(a.n)+'</option>';}).join('');}
+function parseAmt(s){
+  s=String(s==null?'':s).trim();
+  if(s==='')return {v:null,bad:false};
+  var c=s.replace(/[\u20B9,\s]/g,'').replace(/^rs\.?/i,'');
+  if(!/^-?\d*\.?\d+$/.test(c))return {v:null,bad:true};
+  return {v:parseFloat(c),bad:false};
+}
+function nextId(){
+  var mx=0;entries.forEach(function(e){var m=/(\d+)\s*$/.exec(e.id);if(m&&+m[1]>mx)mx=+m[1];});
+  return 'JE-'+pad(mx+1,3);
+}
+function getForm(){
+  return {id:$('fId').value.trim(),date:$('fDate').value,desc:$('fDesc').value.trim(),narr:$('fNarr').value.trim(),
+    l1acc:$('l1acc').value,l2acc:$('l2acc').value,l1dr:$('l1dr').value,l1cr:$('l1cr').value,l2dr:$('l2dr').value,l2cr:$('l2cr').value,
+    gstMode:$('fGstMode').value,gstRate:+$('fGstRate').value};
+}
+function setAmt(id,v){$(id).value=(v==null||v==='')?'':String(v);}
+function openTxn(editId){
+  S.editId=editId||null;S.attempted=false;S.ackSig='';S.crTouched=false;
+  stopVoice(true);
+  $('voiceTip').hidden=true;$('nlMsg').hidden=true;$('nlInput').value='';$('valBox').innerHTML='';
+  clearFieldErrors();
+  $('autoSave').checked=!!settings.autoSave;
+  if(editId){
+    var e=null;entries.forEach(function(x){if(x.id===editId)e=x;});
+    if(!e){toast('Entry not found','err');return;}
+    $('txnTitle').textContent='Edit Transaction '+e.id;
+    $('fId').value=e.id;$('fDate').value=e.date;$('fDesc').value=e.desc;$('fNarr').value=e.narr;
+    $('l1acc').value=e.dr;$('l2acc').value=e.cr;setAmt('l1dr',e.amount);setAmt('l1cr','');setAmt('l2dr','');setAmt('l2cr',e.amount);S.crTouched=true;
+    $('fGstMode').value=e.gstMode;$('fGstRate').value=String(e.gstRate);$('fPreset').value='';
+    $('btnSave').textContent='Save Changes';
+  }else{
+    $('txnTitle').textContent='Record Transaction';
+    $('fId').value=nextId();$('fDate').value=periodRange().start;$('fDesc').value='';$('fNarr').value='';
+    $('l1acc').value='Bank';$('l2acc').value='Capital';
+    setAmt('l1dr','');setAmt('l1cr','');setAmt('l2dr','');setAmt('l2cr','');
+    $('fGstMode').value='none';$('fGstRate').value=String(settings.gstRate);$('fPreset').value='';
+    $('btnSave').textContent='Save Entry';
+  }
+  openModal('txnModal');updateLive();
+  setTimeout(function(){try{$('nlInput').focus();}catch(e){}},50);
+}
+function tempEntry(f){
+  var a=parseAmt(f.l1dr).v,b=parseAmt(f.l2cr).v,amt=(a!=null&&a>0)?a:(b!=null&&b>0?b:0);
+  return {dr:f.l1acc,cr:f.l2acc,amount:amt,gstMode:f.gstMode,gstRate:f.gstMode==='none'?0:f.gstRate};
+}
+function updateLive(){
+  var f=getForm(),te=tempEntry(f);
+  var gb=$('gstPreview'),rb=$('rulePreview');
+  if(te.amount>0&&f.l1acc&&f.l2acc){
+    var p=buildLines(te);
+    if(p.split.gst){
+      gb.innerHTML='<b>GST breakdown:</b> Base '+inr(p.split.base)+' + '+(p.kind==='input'?'Input':'Output')+' GST '+inr(p.split.gst)+' (CGST '+inr(p.split.cgst)+' + SGST '+inr(p.split.sgst)+') = <b>Total '+inr(p.split.total)+'</b>'+(p.rev?' <i>(GST reversal)</i>':'')+'<br><small>The party / bank / cash account is automatically '+(p.lines[0].side==='dr'&&p.lines[0].acc===te.dr&&p.kind==='output'&&!p.rev?'debited':'adjusted')+' for the full total.</small>';
+    }else gb.innerHTML='<b>GST breakdown:</b> No GST on this entry. Total '+inr(p.split.total)+'.';
+    rb.innerHTML='<b>Applied Accounting Rule:</b> '+esc(ruleFor(te));
+  }else{
+    gb.innerHTML='<b>GST breakdown:</b> enter an amount to see the CGST + SGST split.';
+    rb.innerHTML='<b>Applied Accounting Rule:</b> choose accounts and an amount to see which rule applies.';
+  }
+  if(S.attempted)renderValidation(validate(f));
+}
+function clearFieldErrors(){
+  ['id','date','desc','l1acc','l2acc','amt'].forEach(function(k){var e=$('err_'+k);if(e)e.textContent='';});
+  ['fId','fDate','fDesc','l1acc','l2acc','l1dr','l1cr','l2dr','l2cr'].forEach(function(k){$(k).classList.remove('bad');});
+}
+function validate(f){
+  var errors=[],warnings=[],a1=parseAmt(f.l1dr),b1=parseAmt(f.l1cr),a2=parseAmt(f.l2dr),b2=parseAmt(f.l2cr);
+  function E(field,msg){errors.push({field:field,msg:msg});}
+  if(!f.id)E('id','Entry ID is required.');
+  else{
+    var dup=false;entries.forEach(function(e){if(e.id.toLowerCase()===f.id.toLowerCase()&&e.id!==S.editId)dup=true;});
+    if(dup)E('id','Entry ID "'+f.id+'" already exists. Use a different ID.');
+  }
+  if(!f.date||!isoOK(f.date))E('date','Date is required.');
+  if(!f.desc)E('desc','Transaction description is required.');
+  if(!f.l1acc)E('l1acc','Debit account particulars are required.');
+  if(!f.l2acc)E('l2acc','Credit account particulars are required.');
+  var anyBad=false;
+  [[a1,'Debit (line 1)'],[b1,'Credit (line 1)'],[a2,'Debit (line 2)'],[b2,'Credit (line 2)']].forEach(function(x){
+    if(x[0].bad){anyBad=true;E('amt',x[1]+' amount is not a valid number.');}
+    else if(x[0].v!=null&&x[0].v<0){anyBad=true;E('amt',x[1]+' amount cannot be negative.');}
+    else if(x[0].v!=null&&x[0].v===0){anyBad=true;E('amt',x[1]+' amount cannot be zero.');}
+  });
+  var vA1=a1.v||0,vB1=b1.v||0,vA2=a2.v||0,vB2=b2.v||0;
+  if(!anyBad&&!vA1&&!vB1&&!vA2&&!vB2)E('amt','Amount is required. Enter the Debit amount and the Credit amount.');
+  if(!anyBad){
+    if((vA1>0&&vB1>0)||(vA2>0&&vB2>0)||vB1>0||vA2>0){
+      if(vB1>0)E('amt','Dual value conflict: the Debit line (Dr) also has a Credit value. A single line can carry only a Debit or a Credit.');
+      if(vA2>0)E('amt','Dual value conflict: the Credit line (Cr) also has a Debit value. A single line can carry only a Debit or a Credit.');
+    }
+    var tD=r2(vA1+vA2),tC=r2(vB1+vB2);
+    if((vA1>0||vB2>0)&&Math.abs(tD-tC)>0.004)E('amt','Unbalanced entry: Total Debit '+inr(tD)+' ≠ Total Credit '+inr(tC)+'. Difference = '+inr(Math.abs(tD-tC))+'.');
+  }
+  if(f.l1acc&&f.l2acc){
+    if(f.l1acc===f.l2acc)warnings.push('The same account ('+f.l1acc+') is selected for both Debit and Credit. Please review the accounting logic.');
+    if(f.gstMode!=='none'&&f.gstRate>0&&(f.l2acc==='Capital'||f.l1acc==='Capital'||f.l1acc==='Drawings'||f.l2acc==='Bank Loan'||f.l1acc==='Cash'&&f.l2acc==='Bank'))
+      warnings.push('GST is applied on a Capital / Drawings / Loan / Cash-withdrawal entry. GST normally does not apply to these. Please review.');
+    var da=ACC[f.l1acc],ca=ACC[f.l2acc];
+    if(da&&(da.g==='sal'||da.g==='iin'||da.g==='pret')&&f.l1acc!==f.l2acc)warnings.push(f.l1acc+' (an income account) is being debited. This is unusual — is it a return or a correction?');
+    if(ca&&(ca.g==='pur'||ca.g==='iex'||ca.g==='car'||ca.g==='sret')&&f.l1acc!==f.l2acc)warnings.push(f.l2acc+' (an expense account) is being credited. This is unusual — is it a return or a correction?');
+    if(f.date&&isoOK(f.date)){var pr=periodRange();if(f.date<pr.start||f.date>pr.end)warnings.push('The date '+fmtDate(f.date)+' is outside the financial period ('+fmtDate(pr.start)+' to '+fmtDate(pr.end)+').');}
+  }
+  return {errors:errors,warnings:warnings};
+}
+function renderValidation(v){
+  clearFieldErrors();
+  var map={id:['fId'],date:['fDate'],desc:['fDesc'],l1acc:['l1acc'],l2acc:['l2acc'],amt:['l1dr','l1cr','l2dr','l2cr']};
+  var seen={};
+  v.errors.forEach(function(e){
+    var el=$('err_'+e.field);if(el){el.textContent=(el.textContent?el.textContent+' ':'')+e.msg;}
+    (map[e.field]||[]).forEach(function(id){$(id).classList.add('bad');});
+    seen[e.field]=1;
+  });
+  var h='';
+  if(v.errors.length)h+='<div class="errbox"><b>⛔ Please fix before saving:</b><ul>'+v.errors.map(function(e){return '<li>'+esc(e.msg)+'</li>';}).join('')+'</ul></div>';
+  if(v.warnings.length)h+='<div class="warnbox" id="warnBanner"><b>⚠ Please review the accounting logic:</b><ul>'+v.warnings.map(function(w){return '<li>'+esc(w)+'</li>';}).join('')+'</ul><small>You can still save — click “Save Entry” again to confirm.</small></div>';
+  $('valBox').innerHTML=h;
+}
+function saveFromForm(auto){
+  var f=getForm(),v=validate(f);
+  S.attempted=true;renderValidation(v);
+  if(v.errors.length){
+    toast('Entry not saved: '+v.errors.length+' problem'+(v.errors.length>1?'s':'')+' found','err');
+    showDialog('⛔ Cannot save this entry','<p>Please correct the following:</p><ul>'+v.errors.map(function(e){return '<li>'+esc(e.msg)+'</li>';}).join('')+'</ul>',[{label:'Go back and fix',primary:true}]);
+    return false;
+  }
+  var sig=v.warnings.join('|');
+  if(v.warnings.length){
+    if(auto||S.ackSig!==sig){
+      if(!auto)S.ackSig=sig;
+      var b=$('warnBanner');if(b){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');}
+      toast(auto?'Voice entry filled, but it needs your review before saving.':'Please review the yellow warning, then click Save again to confirm.','warn');
+      return false;
+    }
+  }
+  var te=tempEntry(f);
+  var obj={id:f.id,date:f.date,desc:f.desc,narr:f.narr||('Being '+f.desc.charAt(0).toLowerCase()+f.desc.slice(1)),dr:f.l1acc,cr:f.l2acc,amount:r2(te.amount),gstMode:te.gstMode,gstRate:te.gstRate};
+  if(S.editId){
+    for(var i=0;i<entries.length;i++)if(entries[i].id===S.editId){entries[i]=obj;break;}
+  }else entries.push(obj);
+  var wasEdit=!!S.editId;
+  safeSave();closeModal('txnModal');renderAll();
+  toast((wasEdit?'Entry updated: ':'Entry saved: ')+obj.id+' — all statements refreshed','ok');
+  return true;
+}
+function applyNL(text){
+  var res=parseNL(text),box=$('nlMsg');
+  if(!res.ok){box.hidden=false;box.className='tip';box.textContent=res.msg;return res;}
+  var k=res.kind;
+  $('l1acc').value=k.dr;$('l2acc').value=k.cr;$('fDesc').value=res.desc;$('fNarr').value=res.narr;
+  if(res.date)$('fDate').value=res.date;
+  if(res.amount!=null){setAmt('l1dr',res.amount);setAmt('l2cr',res.amount);setAmt('l1cr','');setAmt('l2dr','');S.crTouched=false;}
+  $('fGstMode').value=res.gstMode;
+  if(res.gstMode!=='none')$('fGstRate').value=String(res.gstRate);
+  var preset=PRESETS.filter(function(p){return p.dr===k.dr&&p.cr===k.cr;})[0];$('fPreset').value=preset?preset.k:'';
+  box.hidden=false;box.className='tip good';
+  box.textContent='✓ Filled: '+k.dr+' (Dr) / '+k.cr+' (Cr)'+(res.amount!=null?' · '+inr(res.amount):'')+(res.date?' · '+fmtDate(res.date):'')+(res.gstMode!=='none'?' · GST '+res.gstRate+'% '+(res.gstMode==='incl'?'inclusive':'extra'):'')+'. '+(res.msg||'Please review and click Save.');
+  S.ackSig='';updateLive();
+  return res;
+}
+
+/* ---------- voice ---------- */
+var rec=null,listening=false,voiceErr='';
+function voiceTip(msg){var t=$('voiceTip');t.hidden=false;t.textContent=msg;}
+function startVoice(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){voiceTip('💡 Voice entry is not supported in this browser (Chrome or Edge work best). No problem — just type your sentence in the box above and press Auto-Fill Entry.');return;}
+  if(listening){stopVoice();return;}
+  voiceErr='';$('voiceTip').hidden=true;
+  var r;try{r=new SR();}catch(e){voiceTip('💡 Voice entry could not start here. Please type your transaction instead.');return;}
+  rec=r;r.lang='en-IN';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  var finalT='';
+  r.onstart=function(){listening=true;$('voiceLive').hidden=false;$('micBtn').disabled=true;};
+  r.onresult=function(ev){
+    var interim='';
+    for(var i=ev.resultIndex;i<ev.results.length;i++){var x=ev.results[i];if(x.isFinal)finalT+=x[0].transcript+' ';else interim+=x[0].transcript;}
+    $('nlInput').value=(finalT+interim).trim();
+  };
+  r.onerror=function(ev){
+    voiceErr=ev&&ev.error?ev.error:'error';
+    if(voiceErr==='not-allowed'||voiceErr==='service-not-allowed')voiceTip('💡 Microphone permission is blocked. Allow the mic in your browser address bar, or simply type the transaction above.');
+    else if(voiceErr==='no-speech')voiceTip('💡 I did not hear anything. Tap the microphone and speak clearly, or type the transaction instead.');
+    else if(voiceErr==='network')voiceTip('💡 Voice recognition in this browser needs an internet connection. Offline, type the sentence instead — Auto-Fill works fully offline.');
+    else if(voiceErr==='aborted'){/* user stopped */}
+    else voiceTip('💡 Voice entry had a problem ('+voiceErr+'). Please type the transaction instead.');
+  };
+  r.onend=function(){
+    listening=false;$('voiceLive').hidden=true;$('micBtn').disabled=false;rec=null;
+    var txt=$('nlInput').value.trim();
+    if(txt&&(!voiceErr||voiceErr==='aborted'))voiceDone(txt);
+  };
+  try{r.start();}catch(e){listening=false;$('voiceLive').hidden=true;$('micBtn').disabled=false;voiceTip('💡 Voice entry could not start. Please type your transaction instead.');}
+}
+function stopVoice(silent){
+  if(silent){voiceErr='aborted-silent';}
+  if(rec){try{rec.stop();}catch(e){}}
+  if(silent){listening=false;var v=$('voiceLive');if(v)v.hidden=true;var m=$('micBtn');if(m)m.disabled=false;}
+}
+function voiceDone(txt){
+  if(voiceErr==='aborted-silent')return;
+  var res=applyNL(txt);
+  if(res.ok&&$('autoSave').checked&&res.amount!=null)saveFromForm(true);
+  else if(res.ok&&$('autoSave').checked)toast('Amount missing — please complete the form and save.','warn');
+}
+
+/* =====================================================================
+   CSV
+===================================================================== */
+function csvCell(v){var s=String(v==null?'':v);if(/[",\r\n]/.test(s)||/^\s|\s$/.test(s))s='"'+s.replace(/"/g,'""')+'"';return s;}
+function buildCSV(){
+  var rows=[['Date','Entry_ID','Description','Debit_Account','Credit_Account','Base_Amount_INR','GST_Amount_INR','Total_Amount_INR','Applied_Rule','Narration']];
+  var list=M?M.journal:computeModel(entries,settings).journal;
+  list.forEach(function(j){
+    var e=j.e,s=j.p.split;
+    rows.push([e.date,e.id,e.desc,e.dr,e.cr,s.base.toFixed(2),s.gst.toFixed(2),s.total.toFixed(2),ruleFor(e),e.narr]);
+  });
+  return '\uFEFF'+rows.map(function(r){return r.map(csvCell).join(',');}).join('\r\n')+'\r\n';
+}
+function downloadCSV(){
+  var csv=buildCSV(),name=(settings.name||'books').replace(/[^A-Za-z0-9]+/g,'_')+'_Journal.csv';
+  try{
+    var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    if(window.navigator&&window.navigator.msSaveBlob){window.navigator.msSaveBlob(blob,name);}
+    else{var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url);},1500);}
+    toast('Journal exported as CSV','ok');
+  }catch(e){
+    try{var a2=document.createElement('a');a2.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a2.download=name;document.body.appendChild(a2);a2.click();document.body.removeChild(a2);toast('Journal exported as CSV','ok');}
+    catch(e2){toast('Could not export CSV in this browser','err');}
+  }
+}
+
+/* =====================================================================
+   PRINT
+===================================================================== */
+var TAB_TITLES={journal:'Journal Book',ledger:'General Ledger',tb:'Trial Balance',pl:'Trading and Profit & Loss Account',bs:'Balance Sheet'};
+function setPrintTitle(){$('phTitle').textContent=TAB_TITLES[S.activeTab]+' — printed '+new Date().toLocaleDateString('en-IN');}
+function showTab(t){
+  S.activeTab=t;
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.setAttribute('aria-selected',b.getAttribute('data-tab')===t?'true':'false');});
+  Array.prototype.forEach.call(document.querySelectorAll('.pane'),function(p){p.classList.toggle('active',p.id==='pane-'+t);});
+}
+
+/* =====================================================================
+   AI ASSISTANT (offline rule-based engine)
+===================================================================== */
+var ACC_TIPS={
+ 'Cash':'Cash is a Real account (an asset). Money received: Debit Cash. Money paid: Credit Cash.',
+ 'Bank':'Bank is treated as a Personal account (the bank is a party). Money deposited: Debit Bank (receiver). Money paid out: Credit Bank (giver).',
+ 'Debtors':'Debtors are customers who owe you money (Personal, an asset). Credit sale: Debit Debtors. Money received from them: Credit Debtors.',
+ 'Creditors':'Creditors are suppliers you owe money to (Personal, a liability). Credit purchase: Credit Creditors. Paying them: Debit Creditors.',
+ 'Input GST':'Input GST is the tax you paid on purchases, expenses and assets. It is an asset (claimable from the Government) so it is Debited when you pay it.',
+ 'Output GST':'Output GST is the tax you collected from customers. It is a liability (owed to the Government) so it is Credited when you sell.',
+ 'Machinery':'Machinery is a Real account and a fixed asset. Buying it: Debit Machinery, Credit Bank/Cash. It never reduces Profit & Loss at purchase.',
+ 'Furniture':'Furniture is a Real account and a fixed asset. It appears on the Balance Sheet, not in the P&L.',
+ 'Computer Equipment':'Computer Equipment is a Real account and a fixed asset, shown on the Balance Sheet.',
+ 'Capital':'Capital is what the owner has put into the business (Personal, a liability to the owner). Capital introduced: Credit Capital, Debit Bank/Cash.',
+ 'Drawings':'Drawings are money the owner takes for personal use. Debit Drawings, Credit Bank/Cash. It reduces Capital on the Balance Sheet — it is NOT a business expense.',
+ 'Sales':'Sales is a Nominal income account. Credit Sales whenever you sell goods. It is a direct income shown in the Trading Account.',
+ 'Sales Returns':'Sales Returns are goods customers send back. Debit Sales Returns. They are subtracted from Sales in the Trading Account.',
+ 'Purchases':'Purchases is a Nominal expense account for goods bought for resale. Debit Purchases. It goes in the Trading Account.',
+ 'Purchase Returns':'Purchase Returns are goods you send back to suppliers. Credit Purchase Returns. They are subtracted from Purchases.',
+ 'Carriage Inwards':'Carriage Inwards is freight paid to bring goods in. It is a direct expense: Debit Carriage Inwards. It is shown in the Trading Account.',
+ 'Rent Paid':'Rent Paid is a Nominal account (an indirect expense). Paying rent: Debit Rent Paid (expense), Credit Bank/Cash (money goes out). It is charged to the Profit & Loss Account.',
+ 'Staff Salaries':'Salaries are a Nominal expense. Debit Staff Salaries, Credit Bank/Cash. Shown in the Profit & Loss Account.',
+ 'Electricity & Internet':'Electricity and internet bills are Nominal indirect expenses. Debit the expense, Credit Bank/Cash. GST on the bill is claimed as Input GST.',
+ 'Interest Paid':'Interest on loans is a Nominal indirect expense. Debit Interest Paid, Credit Bank/Cash.',
+ 'Other Business Expenses':'Small day-to-day costs (stationery, tea, repairs) are Nominal indirect expenses. Debit the expense, Credit Cash/Bank.',
+ 'Commission / Discount Received':'Commission or discount received is a Nominal income (a gain). Credit it, Debit Bank/Cash.',
+ 'Other Income':'Other Income is a Nominal gain. Credit Other Income, Debit Bank/Cash.',
+ 'Bank Loan':'A bank loan is a Personal liability. Loan received: Credit Bank Loan, Debit Bank. Interest on it is an expense.'
+};
+var ACC_ALIAS=[['bank loan','Bank Loan'],['loan','Bank Loan'],['input gst','Input GST'],['output gst','Output GST'],['sales return','Sales Returns'],['purchase return','Purchase Returns'],
+ ['rent','Rent Paid'],['salar','Staff Salaries'],['wage','Staff Salaries'],['electric','Electricity & Internet'],['internet','Electricity & Internet'],['interest','Interest Paid'],
+ ['carriage','Carriage Inwards'],['commission','Commission / Discount Received'],['discount','Commission / Discount Received'],['other income','Other Income'],
+ ['machin','Machinery'],['furniture','Furniture'],['computer','Computer Equipment'],['debtor','Debtors'],['creditor','Creditors'],['capital','Capital'],['drawing','Drawings'],
+ ['purchase','Purchases'],['sales','Sales'],['sale ','Sales'],['cash','Cash'],['bank','Bank']];
+function explainAccount(n){
+  var a=ACC[n],ns=normalSide(a.g);
+  var rule=a.c==='Real'?'Real Account rule: <i>Debit what comes in, Credit what goes out.</i>':a.c==='Personal'?'Personal Account rule: <i>Debit the receiver, Credit the giver.</i>':'Nominal Account rule: <i>Debit expenses &amp; losses, Credit incomes &amp; gains.</i>';
+  var b=M.bal[n],cur=b.net===0?'nil':inr(Math.abs(b.net))+(b.net>0?' Dr':' Cr');
+  return '<b>'+esc(n)+'</b> — '+rule+'<br>'+esc(ACC_TIPS[n]||'')+'<br>Normal balance: <b>'+(ns==='dr'?'Debit':'Credit')+'</b>. Current balance in your books: <b>'+cur+'</b>.';
+}
+function booksHealth(){
+  var m=M,items=[],good=0;
+  items.push(m.tbOK?'✅ Trial Balance is <b>tallied</b> ('+inr(m.tbD)+' on each side).':'⚠ Trial Balance <b>does not tally</b> — difference '+inr(Math.abs(m.tbD-m.tbC))+'. Check recent entries.');
+  items.push(m.bsOK?'✅ Balance Sheet is <b>tallied</b> at '+inr(m.totA)+'.':'⚠ Balance Sheet does not tally (difference '+inr(Math.abs(m.totA-m.totL))+').');
+  var gm=m.netSales?r2(m.gp/m.netSales*100):0,nm=m.netSales?r2(m.np/m.netSales*100):0;
+  items.push((m.gp>=0?'✅':'⚠')+' '+(m.gp>=0?'Gross profit':'Gross loss')+' is <b>'+inr(Math.abs(m.gp))+'</b> ('+gm+'% of net sales).');
+  items.push((m.np>=0?'✅':'⚠')+' '+(m.np>=0?'Net profit':'Net loss')+' is <b>'+inr(Math.abs(m.np))+'</b> ('+nm+'% of net sales).');
+  var bk=m.bal['Bank'].net,cs=m.bal['Cash'].net;
+  items.push((bk<0||cs<0)?'⚠ Your '+(bk<0?'Bank':'Cash')+' balance is <b>negative</b> — this is an overdraft/entry mistake. Please review.':'✅ Cash '+inr(cs)+' and Bank '+inr(bk)+' are positive.');
+  var ig=m.bal['Input GST'].net,og=-m.bal['Output GST'].net,net=r2(og-ig);
+  items.push('ℹ GST position: Output GST '+inr(og)+' − Input GST '+inr(ig)+' = <b>'+(net>=0?inr(net)+' payable to Government':inr(-net)+' refundable / carried forward')+'</b>.');
+  var ca=m.cs+Math.max(0,m.bal['Debtors'].net)+Math.max(0,ig)+Math.max(0,bk)+Math.max(0,cs),cl=Math.max(0,-m.bal['Creditors'].net)+Math.max(0,og);
+  if(cl>0){var cr=r2(ca/cl);items.push((cr>=1.2?'✅':'⚠')+' Current ratio is <b>'+cr+'</b> (current assets ÷ current liabilities). Above 1.2 is comfortable.');}
+  var drw=m.bal['Drawings'].net;
+  if(drw>0&&m.np>0)items.push((drw>m.np?'⚠':'✅')+' Drawings of '+inr(drw)+' are '+(drw>m.np?'<b>more</b> than':'within')+' the net profit.');
+  var deb=m.bal['Debtors'].net;
+  if(deb>0)items.push('ℹ Customers owe you '+inr(deb)+'. Follow up on collections to improve cash.');
+  return '<b>Books health check</b> ('+entries.length+' entries):<ul><li>'+items.join('</li><li>')+'</li></ul>';
+}
+function aiAnswer(q){
+  var t=q.toLowerCase();
+  if(/health|check my|my books|how am i|how is my business|overall|status/.test(t))return booksHealth();
+  if(/machin.*(profit|p&l|p & l|loss)|(profit|p&l|loss).*machin|asset.*(profit|p&l)|capital expenditure|buy.*asset/.test(t))
+    return 'Buying machinery does <b>not</b> reduce your Profit &amp; Loss. Machinery is a <b>capital asset</b>: you Debit Machinery (Real A/c — what comes in) and Credit Bank (what goes out). It sits on the <b>Balance Sheet</b>, so you only swap one asset (Bank) for another (Machinery). Profit would fall only through <i>depreciation</i> (wear and tear), which this demo does not charge. Your machinery now: <b>'+inr(M.bal['Machinery'].net)+'</b>.';
+  if(/golden|traditional|three rule|3 rule/.test(t))
+    return '<b>Golden Rules</b><ul><li><b>Real A/c</b> (property): Debit what comes in, Credit what goes out.</li><li><b>Personal A/c</b> (people, firms, bank): Debit the receiver, Credit the giver.</li><li><b>Nominal A/c</b> (expenses, incomes): Debit expenses &amp; losses, Credit incomes &amp; gains.</li></ul>Example: buying machinery by bank → Machinery (Real) is Debited; Bank (Personal) is Credited. Open “Accounting Rules Guide” for more.';
+  if(/modern|increase|decrease/.test(t)&&/rule|debit|credit|asset|liabilit/.test(t))
+    return '<b>Modern rules</b><ul><li>Assets &amp; Expenses: <b>Debit (+)</b> increases, <b>Credit (−)</b> decreases.</li><li>Liabilities, Capital &amp; Revenue: <b>Credit (+)</b> increases, <b>Debit (−)</b> decreases.</li></ul>';
+  if(/gst/.test(t)){
+    var ig=M.bal['Input GST'].net,og=-M.bal['Output GST'].net;
+    return '<b>How GST works here</b><ul><li><b>Input GST</b> = tax you pay on purchases/expenses/assets (an asset, Debit). Now: '+inr(ig)+'.</li><li><b>Output GST</b> = tax you collect on sales (a liability, Credit). Now: '+inr(og)+'.</li><li>Each is split equally into CGST + SGST.</li><li>You pay the Government the <i>difference</i>: Output − Input = '+inr(r2(og-ig))+(og-ig<0?' (you have excess credit)':'')+'.</li><li><i>GST Exclusive</i> adds GST on top of your amount; <i>GST Inclusive</i> extracts it from the total.</li></ul>';
+  }
+  if(/balance sheet/.test(t))
+    return '<b>Why the Balance Sheet matters:</b> it is a photograph of what the business <i>owns</i> (assets) and <i>owes</i> (liabilities + owner’s capital) on one date. Banks, investors and tax officers use it to judge your strength. It must always tally: Assets = Capital + Liabilities. Yours shows assets of <b>'+inr(M.totA)+'</b> and is '+(M.bsOK?'<b>tallied ✓</b>':'<b>NOT tallied ⚠</b>')+'.';
+  if(/trial balance/.test(t))
+    return '<b>Trial Balance</b> lists every ledger balance. Total Debits must equal total Credits, proving the double entry is arithmetically right. Yours: Dr '+inr(M.tbD)+' vs Cr '+inr(M.tbC)+' → '+(M.tbOK?'tallied ✓':'mismatch ⚠')+'. (It cannot catch wrong accounts chosen, only unbalanced postings.)';
+  if(/gross/.test(t))
+    return '<b>Gross Profit</b> = Net Sales + Closing Stock − Net Purchases − Carriage Inwards. Yours: '+inr(M.netSales)+' + '+inr(M.cs)+' − '+inr(M.netPur)+' − '+inr(M.car)+' = <b>'+inr(M.gp)+'</b>.';
+  if(/net profit|net loss|profit/.test(t))
+    return '<b>Net Profit</b> = Gross Profit + Other Incomes − Running (indirect) Expenses. Yours: '+inr(M.gp)+' + '+inr(M.tIin)+' − '+inr(M.tIex)+' = <b>'+inr(M.np)+'</b>. Capital purchases and drawings are not part of it.';
+  if(/closing stock|stock/.test(t))
+    return 'Closing stock is unsold goods at year-end, valued at cost. It reduces your cost of goods sold (so raises profit) and appears as a current asset. Set it using “Update Closing Stock” in the Trading &amp; P&amp;L tab. Currently: <b>'+inr(M.cs)+'</b>.';
+  if(/depreciation/.test(t))return 'Depreciation spreads the cost of an asset (like machinery) over its life as an expense: Dr Depreciation, Cr the asset. This demo does not charge it automatically, so profit is slightly higher than a full audit would show. You can record it manually via a journal entry to “Other Business Expenses” and “Machinery”.';
+  if(/edit|delete|change|correct|mistake/.test(t))return 'Open the <b>Journal Book</b> and use <b>Edit</b> or <b>Delete</b> beside any entry. Ledgers, Trial Balance, Trading &amp; P&amp;L and Balance Sheet update instantly. Use <b>Reset to 30 Demo Entries</b> to restore the sample books.';
+  if(/voice|speak|mic/.test(t))return 'Click <b>🎤 Speak Transaction</b>, then say e.g. “Purchased machinery for 30 lakh via bank on 1st April 2025” or “Sold goods for 50 thousand cash with 18% GST”. Voice needs Chrome/Edge and (in most browsers) an internet connection; typing in the Quick-fill box works fully offline.';
+  if(/print|export|csv|excel/.test(t))return '<b>Print Report</b> prints the report tab you are viewing in black &amp; white with company name, GSTIN and period. <b>Export CSV</b> downloads the Journal in a format Excel and Google Sheets open cleanly.';
+  var i;
+  for(i=0;i<ACC_ALIAS.length;i++){if((t+' ').indexOf(ACC_ALIAS[i][0])>=0)return explainAccount(ACC_ALIAS[i][1]);}
+  if(/rule/.test(t))return 'Tell me the account (e.g. “Which rule applies to Rent Paid?”) or ask for the <b>Golden Rules</b>.';
+  return 'I can explain accounting rules, GST, any account (Rent, Machinery, Drawings…), profit, the Trial Balance or Balance Sheet, and check your books’ health. Try one of the buttons below.';
+}
+function aiPush(html,me){
+  var log=$('aiLog'),d=document.createElement('div');d.className='msg '+(me?'me':'bot');
+  if(me)d.textContent=html;else d.innerHTML=html;
+  log.appendChild(d);log.scrollTop=log.scrollHeight;
+}
+function aiAsk(q){
+  q=String(q||'').trim();if(!q)return;
+  aiPush(q,true);
+  var a;try{a=aiAnswer(q);}catch(e){a='Sorry, I had trouble with that. Please try rephrasing.';}
+  aiPush(a,false);
+}
+
+/* =====================================================================
+   INIT / EVENTS
+===================================================================== */
+function resetDemo(){
+  entries=demoEntries();settings.closingStock=1000000;safeSave();renderAll();toast('Restored the original 30 demo entries','ok');
+}
+function openSetup(){
+  $('sName').value=settings.name;$('sType').value=settings.type;$('sPeriod').value=settings.period;$('sGstin').value=settings.gstin;$('sCur').value='INR';$('sGst').value=String(settings.gstRate);
+  $('serr_name').textContent='';$('serr_gstin').textContent='';openModal('setupModal');
+}
+function saveSetup(){
+  var name=$('sName').value.trim(),gstin=$('sGstin').value.trim().toUpperCase(),ok=true;
+  $('serr_name').textContent='';$('serr_gstin').textContent='';
+  if(!name){$('serr_name').textContent='Business name is required.';ok=false;}
+  if(gstin&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(gstin)){$('serr_gstin').textContent='GSTIN should be 15 characters, e.g. 23AABCU9603R1ZM.';ok=false;}
+  if(!ok)return;
+  settings.name=name;settings.type=$('sType').value;settings.period=$('sPeriod').value.trim()||defaultSettings().period;settings.gstin=gstin;settings.currency='INR';settings.gstRate=+$('sGst').value;
+  safeSave();closeModal('setupModal');renderAll();toast('Company setup saved','ok');
+}
+function init(){
+  safeLoad();
+  var ao=accOptions();$('l1acc').innerHTML=ao;$('l2acc').innerHTML=ao;
+  $('fPreset').innerHTML=PRESETS.map(function(p){return '<option value="'+p.k+'">'+esc(p.l)+'</option>';}).join('');
+  /* tabs */
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
+  /* close buttons */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-close]'),function(b){b.addEventListener('click',function(){closeModal(b.getAttribute('data-close'));});});
+  Array.prototype.forEach.call(document.querySelectorAll('.overlay'),function(o){o.addEventListener('mousedown',function(ev){if(ev.target===o&&o.id!=='dlg'&&o.id!=='txnModal')closeModal(o.id);});});
+  document.addEventListener('keydown',function(ev){
+    if(ev.key==='Escape'){
+      if($('dlg').classList.contains('open')){closeDialog();return;}
+      Array.prototype.forEach.call(document.querySelectorAll('.overlay.open'),function(o){closeModal(o.id);});
+      $('aiPanel').classList.remove('open');
+    }
+  });
+  $('dlgX').addEventListener('click',closeDialog);
+  /* top bar */
+  $('btnNew').addEventListener('click',function(){openTxn(null);});
+  $('btnSpeakTop').addEventListener('click',function(){openTxn(null);startVoice();});
+  $('btnGuide').addEventListener('click',function(){openModal('guideModal');});
+  $('btnSetup').addEventListener('click',openSetup);
+  $('sSave').addEventListener('click',saveSetup);
+  $('btnCSV').addEventListener('click',downloadCSV);
+  $('btnPrint').addEventListener('click',function(){setPrintTitle();try{window.print();}catch(e){toast('Printing is not available here','err');}});
+  window.addEventListener('beforeprint',setPrintTitle);
+  $('btnReset').addEventListener('click',function(){
+    showDialog('Reset to 30 demo entries?','<p>This removes any transactions you added or edited and restores the original 30 sample entries (JE-001 to JE-030).</p>',[{label:'Cancel'},{label:'Yes, reset',danger:true,fn:resetDemo}]);
+  });
+  /* journal actions */
+  $('jSearch').addEventListener('input',renderJournal);
+  $('jBody').addEventListener('click',function(ev){
+    var t=ev.target;if(!t||!t.getAttribute)return;
+    var ed=t.getAttribute('data-edit'),de=t.getAttribute('data-del');
+    if(ed)openTxn(ed);
+    if(de)showDialog('Delete entry '+de+'?','<p>This removes the entry and instantly recalculates every ledger, the Trial Balance, Trading &amp; P&amp;L and Balance Sheet.</p>',[{label:'Cancel'},{label:'Delete',danger:true,fn:function(){
+      entries=entries.filter(function(e){return e.id!==de;});safeSave();renderAll();toast('Entry '+de+' deleted — statements refreshed','ok');}}]);
+  });
+  $('ledSel').addEventListener('change',renderLedger);
+  /* closing stock */
+  $('csSave').addEventListener('click',function(){
+    var p=parseAmt($('csInput').value);
+    if(p.bad||p.v==null||p.v<0){toast('Enter closing stock as a number (0 or more)','err');return;}
+    settings.closingStock=r2(p.v);safeSave();renderAll();toast('Closing stock updated','ok');
+  });
+  /* txn form */
+  ['fId','fDate','fDesc','fNarr','l1acc','l2acc','l1cr','l2dr','fGstMode','fGstRate'].forEach(function(id){$(id).addEventListener('input',updateLive);$(id).addEventListener('change',updateLive);});
+  $('l1dr').addEventListener('input',function(){if(!S.crTouched)$('l2cr').value=$('l1dr').value;updateLive();});
+  $('l2cr').addEventListener('input',function(){S.crTouched=$('l2cr').value.trim()!=='';updateLive();});
+  $('fGstMode').addEventListener('change',function(){if($('fGstMode').value!=='none'&&+$('fGstRate').value===0)$('fGstRate').value=String(settings.gstRate);});
+  $('fPreset').addEventListener('change',function(){
+    var k=$('fPreset').value,p=PRESETS.filter(function(x){return x.k===k;})[0];
+    if(!p||!p.dr)return;
+    $('l1acc').value=p.dr;$('l2acc').value=p.cr;$('fDesc').value=p.d;
+    if(!$('fNarr').value.trim())$('fNarr').value='Being '+p.d.charAt(0).toLowerCase()+p.d.slice(1);
+    updateLive();
+  });
+  $('nlBtn').addEventListener('click',function(){applyNL($('nlInput').value);});
+  $('nlInput').addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();applyNL($('nlInput').value);}});
+  $('micBtn').addEventListener('click',startVoice);
+  $('voiceStop').addEventListener('click',function(){stopVoice(false);});
+  $('autoSave').addEventListener('change',function(){settings.autoSave=$('autoSave').checked;safeSave();});
+  $('btnSave').addEventListener('click',function(){saveFromForm(false);});
+  /* AI */
+  $('aiFab').addEventListener('click',function(){
+    var p=$('aiPanel'),open=!p.classList.contains('open');p.classList.toggle('open',open);$('aiFab').setAttribute('aria-expanded',open?'true':'false');
+    if(open&&!$('aiLog').children.length)aiPush('Hello! I am your offline accounting helper. Ask me anything, or tap a button below. I can look at your live numbers too.',false);
+    if(open)setTimeout(function(){$('aiInput').focus();},50);
+  });
+  $('aiClose').addEventListener('click',function(){$('aiPanel').classList.remove('open');$('aiFab').setAttribute('aria-expanded','false');});
+  var chips=['Explain Golden Rules','How GST works here','Check my current books health','How does purchasing machinery affect Profit & Loss?','Which rule applies to Rent Paid?','Why is my Balance Sheet important?'];
+  $('aiChips').innerHTML=chips.map(function(c){return '<button type="button">'+esc(c)+'</button>';}).join('');
+  Array.prototype.forEach.call($('aiChips').querySelectorAll('button'),function(b){b.addEventListener('click',function(){aiAsk(b.textContent);});});
+  $('aiForm').addEventListener('submit',function(ev){ev.preventDefault();var v=$('aiInput').value;$('aiInput').value='';aiAsk(v);});
+  renderAll();
+}
+if(typeof document!=='undefined'&&document.addEventListener){
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+}
+</script>
+</body>
+</html>
